@@ -4,7 +4,7 @@ Generatore web locale (zero dipendenze esterne, solo Python 3 stdlib) per trasfo
 
 **Demo Web Online:** https://paolopolibello.github.io/CyflexStipple-Studio/
 
-*(Dalla demo online puoi progettare, controllare la sicurezza e scaricare `.XXL` e `SVG 1:1`; per la lettura live di `def.tlg` e la compilazione automatica `.PGM` via `WinXiso.exe` usa `AVVIA_CYFLEX_STIPPLE.bat` su Windows.)*
+*(Dalla demo online puoi progettare, controllare la sicurezza e scaricare in 1 click uno `.ZIP` con tutti i `.XXL` già divisi `<= 380` fori, `SVG 1:1`, `REPORT.txt` e `COMPILA_TUTTI_IN_PGM.bat` compatibile Windows XP/7/10/11 per convertirli sul PC della macchina; in locale con `AVVIA_CYFLEX_STIPPLE.bat` hai lettura live di `def.tlg` e compilazione `.PGM` diretta.)*
 
 ## Avvio rapido
 Doppio click su `AVVIA_CYFLEX_STIPPLE.bat` (apre `http://127.0.0.1:8772`).

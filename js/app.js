@@ -14,6 +14,7 @@
 
   const state = {
     machine: structuredClone(M.VERIFIED_FALLBACK),
+    serverAvailable: false,
     sourceImg: null,
     activeDemo: "portrait",
     unit: "mm",
@@ -310,7 +311,8 @@
       badge.textContent = "STRUTTURA OK";
     }
 
-    $("btnExportPgm").disabled = a.holeCount === 0 || a.overlapCount > 0 || state.cfg.dy > 923 || a.clampViolations > 0;
+    $("btnExportPgm").disabled =
+      a.holeCount === 0 || a.overlapCount > 0 || state.cfg.dy > 923 || a.clampViolations > 0;
     state.lastMetrics = R.draw($("mainCanvas"), state);
   }
 
@@ -494,18 +496,100 @@
     $("modal").classList.remove("open");
   }
 
+  function buildOfflinePackageAndDownload(ordered, svg) {
+    const stem = (state.cfg.jobName || "quadro_cyflex").replace(/[^A-Za-z0-9_\-]/g, "_").slice(0, 48) || "quadro_cyflex";
+    const parts = window.ZipExport.splitHoles(ordered, stem, state.cfg.splitMode, 380);
+    const entries = [];
+    const byTool = {};
+    for (const h of ordered) {
+      const k = `D=${M.fmtNum(h.d, 1)} N="${h.tip}"`;
+      byTool[k] = (byTool[k] || 0) + 1;
+    }
+
+    for (const p of parts) {
+      const xxlText = M.buildFullXxlSingle(p.holes, state.cfg.dx, state.cfg.dy, state.cfg.dz, state.cfg.addPushOff);
+      entries.push({ name: p.filename, content: xxlText });
+    }
+    if (svg) entries.push({ name: `${stem}_scala1a1.svg`, content: svg });
+    entries.push({ name: "COMPILA_TUTTI_IN_PGM.bat", content: window.ZipExport.buildCompileBat() });
+
+    const repLines = [
+      "=============================================================",
+      "  CYFLEXSTIPPLE STUDIO - PACCHETTO WEB SCM CYFLEX F900",
+      "=============================================================",
+      `Lavoro: ${stem}`,
+      `Pannello: DX=${state.cfg.dx.toFixed(2)} x DY=${state.cfg.dy.toFixed(2)} x DZ=${state.cfg.dz.toFixed(2)} mm`,
+      `Materiale: ${M.MATERIALS[state.cfg.materialId]?.label || state.cfg.materialId}`,
+      `Modalita': ${state.cfg.artMode}`,
+      `Fori totali: ${ordered.length}`,
+      `Ponte minimo reale: ${state.analysis?.minBridgeMm !== null ? state.analysis.minBridgeMm.toFixed(2) : "-"} mm`,
+      `Parti .XXL (max 380 fori/parte => .PGM < 58 KB): ${parts.length}`,
+      "",
+      "--- CONTEGGIO PER PUNTA REALE (def.tlg) ---",
+      ...Object.keys(byTool).sort().map((k) => `  ${k}: ${byTool[k]} fori`),
+      "",
+      "--- FILE INCLUSI ---",
+      ...parts.map((p) => `  ${p.filename} (${p.holes.length} fori)`),
+      "",
+      "COME CONVERTIRE IN .PGM SUL PC DELLA MACCHINA:",
+      "  1. Estrai lo ZIP in una cartella sul PC con Xilog Plus (anche Windows XP).",
+      "  2. Fai doppio click su COMPILA_TUTTI_IN_PGM.bat",
+      "     (oppure importa/apri ciascun .xxl in Xilog Plus).",
+      "  3. Verifica sempre battuta -B (X=0, Y=0) e pinza prima del ciclo.",
+      "",
+    ];
+    entries.push({ name: `${stem}_REPORT.txt`, content: repLines.join("\r\n") });
+
+    const zipBlob = window.ZipExport.buildZipBlob(entries);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = `${stem}_cyflex_xxl.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+
+    const rows = parts
+      .map(
+        (p) =>
+          `<tr><td>${p.filename}</td><td>${p.holes.length}</td><td style="color:#86efac">&lt;58 KB (.PGM)</td></tr>`
+      )
+      .join("");
+    openModal(
+      `Pacchetto .ZIP scaricato (${parts.length} file .XXL pronti)`,
+      `<div>Stai usando la versione <strong>Web / GitHub Pages</strong> (senza server Python locale).<br>Ho creato e scaricato <strong>${stem}_cyflex_xxl.zip</strong> con tutti i file già divisi sotto il limite Xilog (&le;380 fori per file):</div>
+<table class="export-table"><thead><tr><th>File incluso</th><th>Fori</th><th>Stima .PGM</th></tr></thead><tbody>${rows}</tbody></table>
+<div style="margin-top:10px;line-height:1.5;">
+<strong>Come ottenere i .PGM sul PC della Cyflex (anche XP):</strong><br>
+1. Estrai lo ZIP sul PC con Xilog Plus.<br>
+2. Doppio click su <code>COMPILA_TUTTI_IN_PGM.bat</code> (chiama <code>WinXiso.exe</code> e crea tutti i <code>.pgm</code>).<br>
+<em>Oppure:</em> clicca <strong>Salva JSON</strong> qui e caricalo su un PC dov'è avviato <code>AVVIA_CYFLEX_STIPPLE.bat</code>.
+</div>`,
+      true
+    );
+    setStatus(`Scaricato ${stem}_cyflex_xxl.zip (${parts.length} file .XXL + COMPILA_TUTTI_IN_PGM.bat).`);
+  }
+
   async function exportPgm() {
     if (!state.holes.length) return;
     const btn = $("btnExportPgm");
+    const defaultBtnText = state.serverAvailable ? "Esporta .PGM + .XXL" : "Scarica Pacchetto .XXL (.ZIP)";
     btn.disabled = true;
+
+    const ordered = E.optimizeDrillOrder(state.holes, state.cfg.drillOrder);
+    const svg = M.buildSvg1to1(ordered, state.cfg.dx, state.cfg.dy, state.cfg.dz, {
+      materialId: state.cfg.materialId,
+      frameMarginMm: state.cfg.frameMarginMm,
+      clampKeepoutY: state.cfg.clampKeepoutY,
+    });
+
+    if (!state.serverAvailable) {
+      buildOfflinePackageAndDownload(ordered, svg);
+      btn.textContent = defaultBtnText;
+      refreshStatsAndDraw();
+      return;
+    }
+
     btn.textContent = "Compilazione WinXiso…";
     try {
-      const ordered = E.optimizeDrillOrder(state.holes, state.cfg.drillOrder);
-      const svg = M.buildSvg1to1(ordered, state.cfg.dx, state.cfg.dy, state.cfg.dz, {
-        materialId: state.cfg.materialId,
-        frameMarginMm: state.cfg.frameMarginMm,
-        clampKeepoutY: state.cfg.clampKeepoutY,
-      });
       const payload = {
         name: state.cfg.jobName || "quadro_cyflex",
         dx: state.cfg.dx,
@@ -534,6 +618,12 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      const ct = res.headers.get("content-type") || "";
+      if (!ct.includes("application/json")) {
+        state.serverAvailable = false;
+        buildOfflinePackageAndDownload(ordered, svg);
+        return;
+      }
       const data = await res.json();
       if (!res.ok || !data.ok) {
         openModal(
@@ -573,17 +663,11 @@ ${warns}`;
         true
       );
       setStatus(`Esportati ${data.pgmCount} file .PGM in ${data.jobDir}`);
-    } catch (err) {
-      // Fallback locale se aperto senza server Python
-      const xxl = M.buildFullXxlSingle(state.holes, state.cfg.dx, state.cfg.dy, state.cfg.dz, state.cfg.addPushOff);
-      downloadBlob(`${state.cfg.jobName || "quadro_cyflex"}.xxl`, xxl, "text/plain");
-      openModal(
-        "Server locale non attivo",
-        "Ho scaricato il file .XXL singolo nel browser. Per la verifica live def.tlg e la compilazione automatica in .PGM (<58 KB), avvia il programma con AVVIA_CYFLEX_STIPPLE.bat.\n\nErrore: " +
-          err.message
-      );
+    } catch {
+      state.serverAvailable = false;
+      buildOfflinePackageAndDownload(ordered, svg);
     } finally {
-      btn.textContent = "Esporta .PGM + .XXL";
+      btn.textContent = state.serverAvailable ? "Esporta .PGM + .XXL" : "Scarica Pacchetto .XXL (.ZIP)";
       refreshStatsAndDraw();
     }
   }
@@ -1021,16 +1105,22 @@ ${warns}`;
     renderToolChips();
     bindControls();
 
-    // Load live real def.tlg configuration from Python server
+    // Load live real def.tlg configuration from Python server (if running locally)
     const live = await M.fetchLiveConfig();
     state.machine = live;
+    state.serverAvailable = live.source === "live_scm_cfg" || live.winxisoFound === true;
     state.enabledDias = new Set(live.verticalTools.map((t) => t.d));
     const pill = $("machinePill");
     if (live.defTlgFound) {
       pill.className = "machine-pill live";
       pill.textContent = `def.tlg LIVE • WinXiso ${live.winxisoFound ? "OK" : "NO"}`;
+      $("btnExportPgm").textContent = "Esporta .PGM + .XXL";
+    } else if (state.serverAvailable) {
+      pill.textContent = "Server locale attivo (snapshot def.tlg)";
+      $("btnExportPgm").textContent = "Esporta .PGM + .XXL";
     } else {
-      pill.textContent = "Snapshot def.tlg (offline)";
+      pill.textContent = "Modalità Web • Export ZIP .XXL (<58KB)";
+      $("btnExportPgm").textContent = "Scarica Pacchetto .XXL (.ZIP)";
     }
     renderToolChips();
 
