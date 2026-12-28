@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyflexStipple Studio — Quadri Artistici a Fori (SCM Cyflex F900)</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">F</div>
+      <div>
+        <h1>CyflexStipple Studio</h1>
+        <small>Quadri chiaroscuro a fori organici • SCM Cyflex F900</small>
+      </div>
+      <span id="machinePill" class="machine-pill">Verifica def.tlg…</span>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="unit-toggle" title="Unità di misura interfaccia (file .XXL sempre in mm)">
+        <button id="unitMm" class="active" type="button">mm</button>
+        <button id="unitCm" type="button">cm</button>
+      </div>
+      <button id="btnSavePreset" class="btn sm" type="button">Salva JSON</button>
+      <button id="btnLoadPreset" class="btn sm" type="button">Carica JSON</button>
+      <button id="btnPreviewXxl" class="btn" type="button">Anteprima .XXL</button>
+      <button id="btnExportSvg" class="btn" type="button">SVG 1:1</button>
+      <button id="btnExportPgm" class="btn primary" type="button">Esporta .PGM + .XXL</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- PANNELLO CONTROLLI -->
+    <aside class="sidebar">
+      <!-- 1. FOTO & INQUADRATURA -->
+      <details class="section" open>
+        <summary>1. Foto &amp; Inquadratura</summary>
+        <div class="section-body">
+          <div id="dropzone" class="dropzone">
+            <strong>Carica una foto o trascinala qui</strong>
+            <span>JPG, PNG, WebP — trascina sul pannello per spostarla</span>
+          </div>
+          <input id="fileInput" type="file" accept="image/*" hidden />
+          <input id="jsonInput" type="file" accept="application/json,.json" hidden />
+
+          <div class="demo-row">
+            <button class="btn sm active" data-demo="portrait" type="button">Ritratto</button>
+            <button class="btn sm" data-demo="volumes" type="button">Volumi</button>
+            <button class="btn sm" data-demo="wave" type="button">Onda</button>
+          </div>
+
+          <div class="field">
+            <label>Zoom Foto <span id="lblImgScale" class="val">100%</span></label>
+            <input id="imgScalePct" type="range" min="25" max="260" step="1" value="100" />
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Offset X (<span class="uLbl">mm</span>) <span id="lblImgOffX" class="val">0</span></label>
+              <input id="imgOffsetX" type="range" min="-400" max="400" step="1" value="0" />
+            </div>
+            <div class="field">
+              <label>Offset Y (<span class="uLbl">mm</span>) <span id="lblImgOffY" class="val">0</span></label>
+              <input id="imgOffsetY" type="range" min="-400" max="400" step="1" value="0" />
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Contrasto <span id="lblContrast" class="val">1.25</span></label>
+              <input id="imgContrast" type="range" min="0.5" max="2.6" step="0.05" value="1.25" />
+            </div>
+            <div class="field">
+              <label>Luminosità <span id="lblBrightness" class="val">0</span></label>
+              <input id="imgBrightness" type="range" min="-45" max="45" step="1" value="0" />
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Curva Ombre (γ) <span id="lblGamma" class="val">1.30</span></label>
+              <input id="toneGamma" type="range" min="0.5" max="2.6" step="0.05" value="1.3" />
+            </div>
+            <div class="field">
+              <label>Taglio Luci <span id="lblThreshold" class="val">0.08</span></label>
+              <input id="threshold" type="range" min="0" max="0.65" step="0.01" value="0.08" />
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Attrazione Bordi <span id="lblEdgeBoost" class="val">1.0</span></label>
+              <input id="edgeBoost" type="range" min="0" max="2.8" step="0.1" value="1.0" />
+            </div>
+            <div class="field">
+              <label>Rotazione foto <span id="lblRotate" class="val">0°</span></label>
+              <input id="imgRotateDeg" type="range" min="-180" max="180" step="1" value="0" />
+            </div>
+          </div>
+          <div class="field-row-2">
+            <label class="check-row"><input id="imgInvert" type="checkbox" /> Inverti (fora le luci)</label>
+            <label class="check-row"><input id="imgMirrorX" type="checkbox" /> Specchia X</label>
+          </div>
+          <div class="field-row-2">
+            <button id="btnCenterPhoto" class="btn sm" type="button">Centra Foto</button>
+            <select id="imgFit">
+              <option value="contain">Adatta intera</option>
+              <option value="cover">Riempi pannello</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <!-- 2. PANNELLO & MATERIALE -->
+      <details class="section" open>
+        <summary>2. Pannello &amp; Materiale</summary>
+        <div class="section-body">
+          <div class="field-row">
+            <div class="field">
+              <label>DX (<span class="uLbl">mm</span>)</label>
+              <input id="panelDx" type="number" step="1" value="600" min="120" max="2800" />
+            </div>
+            <div class="field">
+              <label>DY (<span class="uLbl">mm</span>)</label>
+              <input id="panelDy" type="number" step="1" value="720" min="120" max="1200" />
+            </div>
+            <div class="field">
+              <label>DZ (<span class="uLbl">mm</span>)</label>
+              <input id="panelDz" type="number" step="0.5" value="18" min="5" max="40" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Materiale pannello</label>
+            <select id="materialId"></select>
+          </div>
+          <div id="materialNote" class="note"></div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Direzione vena</label>
+              <select id="grainDir">
+                <option value="x">Orizzontale (X)</option>
+                <option value="y">Verticale (Y)</option>
+                <option value="none">Nessuna (MDF/isotropo)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Nome lavoro</label>
+              <input id="jobName" type="text" value="quadro_ritratto" />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 3. PUNTE REALI def.tlg & PROFONDITA' -->
+      <details class="section" open>
+        <summary>3. Punte reali def.tlg (F=1)</summary>
+        <div class="section-body">
+          <div id="toolChips" class="tool-chips"></div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Strategia punte</label>
+              <select id="toolMapping">
+                <option value="multi">Multi-Ø chiaroscuro</option>
+                <option value="single">Punta singola (puro stipple)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Punta singola</label>
+              <select id="singleDia">
+                <option value="4.5">Ø4.5 (P)</option>
+                <option value="6">Ø6 (P)</option>
+                <option value="8" selected>Ø8 (P)</option>
+                <option value="10">Ø10 (L)</option>
+                <option value="14">Ø14 (P)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Sbilancio Ø <span id="lblDiaBias" class="val">0.00</span></label>
+              <input id="diaBias" type="range" min="-0.4" max="0.4" step="0.02" value="0" />
+            </div>
+            <div class="field">
+              <label>Sfasamento Ø <span id="lblDiaDither" class="val">32%</span></label>
+              <input id="diaDitherPct" type="range" min="0" max="80" step="2" value="32" />
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Tipo foratura</label>
+              <select id="holeDepthMode">
+                <option value="blind">Cieco (zero strappi retro)</option>
+                <option value="through">Passante (retro LED)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Parete residua min <span id="lblBackWall" class="val">4.0 mm</span></label>
+              <input id="minBackWallMm" type="range" min="2" max="10" step="0.5" value="4" />
+            </div>
+          </div>
+          <div id="blindControls">
+            <div class="field-row-2">
+              <div class="field">
+                <label>Prof. max (Z) <span id="lblBlindMax" class="val">12.0 mm</span></label>
+                <input id="blindDepthMm" type="range" min="3" max="26" step="0.5" value="12" />
+              </div>
+              <div class="field">
+                <label>Prof. min (Z) <span id="lblBlindMin" class="val">4.0 mm</span></label>
+                <input id="blindMinDepthMm" type="range" min="2" max="18" step="0.5" value="4" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Modulazione profondità su ombre <span id="lblDepthMod" class="val">65%</span></label>
+              <input id="depthModPct" type="range" min="0" max="100" step="5" value="65" />
+            </div>
+          </div>
+          <div id="throughWarn" class="note warn" style="display:none;">
+            In <code>def.tlg</code> solo la <strong>Ø10 è a lancia (N="L")</strong>. Usare Ø4.5/Ø6/Ø8/Ø14 (piatte <code>N="P"</code>) passanti può scheggiare il retro!
+          </div>
+        </div>
+      </details>
+
+      <!-- 4. STILE ARTISTICO & DENSITA' -->
+      <details class="section" open>
+        <summary>4. Stile Artistico &amp; Densità</summary>
+        <div class="section-body">
+          <div class="field">
+            <label>Algoritmo (NON griglia halftone)</label>
+            <select id="artMode">
+              <option value="flow">Flow-Field (adagiati sulle curve d'ombra)</option>
+              <option value="voronoi">Weighted Voronoi (stipple organico Lloyd)</option>
+              <option value="poisson">Blue-Noise Poisson (istantaneo)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Fori obiettivo <span id="lblTargetHoles" class="val">950</span></label>
+            <input id="targetHoles" type="range" min="60" max="3200" step="20" value="950" />
+          </div>
+          <div class="field">
+            <label>Spaziatura mezzi toni <span id="lblSpacing" class="val">1.05x</span></label>
+            <input id="spacingScale" type="range" min="0.45" max="2.4" step="0.05" value="1.05" />
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Concentrazione ombre <span id="lblDensityCurve" class="val">1.35</span></label>
+              <input id="densityCurve" type="range" min="0.5" max="2.8" step="0.05" value="1.35" />
+            </div>
+            <div class="field" id="flowFieldWrap">
+              <label>Forza flusso curve <span id="lblFlowStrength" class="val">78%</span></label>
+              <input id="flowStrength" type="range" min="0" max="100" step="2" value="78" />
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Rilassamento organico <span id="lblRelax" class="val">6 iter.</span></label>
+              <input id="relaxIters" type="range" min="0" max="14" step="1" value="6" />
+            </div>
+            <div class="field">
+              <label>Seme casuale</label>
+              <div style="display:flex; gap:4px;">
+                <input id="seed" type="number" value="4219" min="1" max="99999" />
+                <button id="btnRandomSeed" class="btn sm" type="button" title="Nuova disposizione">🎲</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 5. SICUREZZA ANTI-ROTTURA & EXPORT CNC -->
+      <details class="section" open>
+        <summary>5. Guardia Anti-Rottura &amp; CNC</summary>
+        <div class="section-body">
+          <div class="field-row-2">
+            <div class="field">
+              <label>Ponte minimo legno <span id="lblMinBridge" class="val">3.5 mm</span></label>
+              <input id="minBridgeMm" type="range" min="1.5" max="12" step="0.5" value="3.5" />
+            </div>
+            <div class="field">
+              <label>Fattore lungo vena <span id="lblGrainFactor" class="val">1.00x</span></label>
+              <input id="grainFactor" type="range" min="1.0" max="2.0" step="0.05" value="1.0" />
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label>Cornice intatta <span id="lblFrame" class="val">35 mm</span></label>
+              <input id="frameMarginMm" type="range" min="10" max="120" step="1" value="35" />
+            </div>
+            <div class="field">
+              <label>Sicurezza pinza Y <span id="lblClampY" class="val">64 mm</span></label>
+              <input id="clampKeepoutY" type="range" min="0" max="150" step="1" value="64" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Soglia avviso porosità cella 80×80 <span id="lblMaxPorosity" class="val">34%</span></label>
+            <input id="maxSafePorosityPct" type="range" min="15" max="60" step="1" value="34" />
+          </div>
+          <label class="check-row"><input id="autoDownsize" type="checkbox" checked /> Riduci Ø in automatico (14→10→8→6→4.5) invece di rompere il ponte</label>
+          <label class="check-row"><input id="autoProtect" type="checkbox" checked /> Guardia finale rigida (0 sovrapposizioni, 0 ponti rotti)</label>
+
+          <div class="field-row-2">
+            <div class="field">
+              <label>Ordine foratura</label>
+              <select id="drillOrder">
+                <option value="small_to_large">Piccoli → Grandi Ø (TSP)</option>
+                <option value="checkerboard">Scacchiera anti-vibrazione</option>
+                <option value="sweep">Scansione X sinistra→destra</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Divisione file .PGM</label>
+              <select id="splitMode">
+                <option value="sequential">Auto &lt;58 KB (sequenziale)</option>
+                <option value="by_tool">Un file per Ø (+ split &lt;58 KB)</option>
+              </select>
+            </div>
+          </div>
+          <label class="check-row"><input id="addPushOff" type="checkbox" /> Aggiungi <code>PUSH_OFF</code> se DX &gt; 1500 mm</label>
+        </div>
+      </details>
+
+      <!-- 6. LUCE & VISUALIZZAZIONE -->
+      <details class="section">
+        <summary>6. Luce &amp; Anteprima</summary>
+        <div class="section-body">
+          <div class="field-row-2">
+            <div class="field">
+              <label>Angolo luce radente <span id="lblLight" class="val">315°</span></label>
+              <input id="lightAngleDeg" type="range" min="0" max="360" step="5" value="315" />
+            </div>
+            <div class="field">
+              <label>Colore LED (retro)</label>
+              <select id="ledColor">
+                <option value="#ffd99a">Caldo 3000K</option>
+                <option value="#fff6e0">Neutro 4000K</option>
+                <option value="#cde8ff">Freddo 6000K</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Sovrapposizione foto <span id="lblOverlay" class="val">0%</span></label>
+            <input id="photoOverlayPct" type="range" min="0" max="85" step="5" value="0" />
+          </div>
+          <label class="check-row"><input id="showGuides" type="checkbox" checked /> Mostra cornice, pinza e direzione vena</label>
+          <label class="check-row"><input id="showHeatmap" type="checkbox" /> Mostra mappa sicurezza su legno</label>
+          <label class="check-row"><input id="showSafetyOverlay" type="checkbox" checked /> Mostra calibro ponte min e linee perforazione</label>
+          <label class="check-row"><input id="showFlow" type="checkbox" /> Mostra linee di flusso isofote</label>
+        </div>
+      </details>
+    </aside>
+
+    <!-- VIEWPORT PRINCIPALE -->
+    <section class="stage">
+      <div class="stage-toolbar">
+        <div class="toolbar-group" id="viewButtons">
+          <button class="btn sm active" data-view="wood" type="button">Legno Reale</button>
+          <button class="btn sm" data-view="contrast" type="button">Contrasto</button>
+          <button class="btn sm" data-view="led" type="button">Retro LED</button>
+          <button class="btn sm" data-view="safety" type="button">Sicurezza</button>
+          <button class="btn sm" data-view="path" type="button">Percorso CNC</button>
+        </div>
+
+        <div class="toolbar-group" id="interactButtons">
+          <button class="btn sm active" data-tool="panPhoto" type="button" title="Trascina per spostare la foto, rotella per zoom">Sposta Foto</button>
+          <button class="btn sm" data-tool="add" type="button" title="Click sul pannello per aggiungere un foro reale">＋ Foro</button>
+          <button class="btn sm" data-tool="erase" type="button" title="Click o trascina per togliere fori">－ Gomma</button>
+          <button class="btn sm" id="btnUndo" type="button" title="Annulla ultima modifica manuale">↺</button>
+          <button class="btn sm" id="btnAnimate" type="button">▶ Simula CNC</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="mainCanvas"></canvas>
+        <div id="progressChip" class="progress-chip">Rilassamento 0/6…</div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-cards">
+          <div class="stat"><small>Fori</small><strong id="stCount">0</strong></div>
+          <div class="stat"><small>Ponte min</small><strong id="stBridge">-</strong></div>
+          <div class="stat"><small>Porosità max</small><strong id="stPorosity">0%</strong></div>
+          <div class="stat"><small>Volume legno</small><strong id="stResidual">100%</strong></div>
+          <div class="stat"><small>File .PGM</small><strong id="stParts">1</strong></div>
+          <div class="stat"><small>Tempo stima</small><strong id="stTime">0s</strong></div>
+          <div class="stat"><small>Ripartizione Ø</small><strong id="stBreakdown">-</strong></div>
+        </div>
+        <span id="riskBadge" class="risk-badge safe">STRUTTURA OK</span>
+      </div>
+
+      <div class="toast-bar">
+        <span id="statusMsg">Pronto. Carica una foto oppure regola i cursori in tempo reale.</span>
+        <span id="toolSummary">F=1 def.tlg: Ø4.5(P) Ø6(P) Ø8(P) Ø10(L) Ø14(P)</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL ANTEPRIMA XXL / RISULTATO EXPORT -->
+  <div id="modal" class="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="modalTitle">Anteprima .XXL</h2>
+        <button id="modalClose" class="btn sm" type="button">Chiudi</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <button id="modalCopy" class="btn sm" type="button" style="display:none;">Copia codice</button>
+        <button id="modalOk" class="btn primary sm" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/machine_config.js"></script>
+  <script src="js/demo_images.js"></script>
+  <script src="js/stipple_engine.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
