@@ -1,0 +1,220 @@
+================================================================================
+CONTESTO TECNICO REALE - SCM CYFLEX F900 (XILOG PLUS + KVARA)
+File pronto da incollare o allegare in Gemini per assistenza rapida in officina
+================================================================================
+ISTRUZIONI PER GEMINI:
+Rispondi sempre in italiano, in modo diretto, pratico e conciso.
+Basati SOLO sui dati reali qui sotto verificati direttamente dai file di
+configurazione, dal backup Kvara e dai programmi storici della macchina.
+Non inventare punte, fresature, elettromandrini o comandi non presenti.
+In caso di dubbi su procedure fisiche o allarmi sicurezza, sii prudente e onesto.
+
+--------------------------------------------------------------------------------
+1. IDENTITA' MACCHINA, LIMITI E COMUNICAZIONE
+--------------------------------------------------------------------------------
+- Macchina: SCM Cyflex F900 (foratura 5 facce + lama integrata)
+- Controllo: Xilog Plus su PC Windows XP 32-bit + CN Kvara
+- Comunicazione seriale: COM1, 9600 baud, Odd, 8 bit, 1 stop (LINE=com1:9600,o,8,1)
+- Elettromandrino fresatore (Type=2): ASSENTE (EngineNumber=1, FrqConv=0)
+  -> NON esegue fresature 3 assi, tasche con fresa a candela o rilievi fresati.
+- Limiti reali assi (da AXIS.CFG / teste.cfg / PARAMS.CFG):
+  * X: -490 .. +900 mm (parcheggio AP_PARKQTA = -485 mm)
+  * Y: -180 .. +923 mm (DY MAX PANNELLO = 923 mm; parcheggio AP_PARKQTA = -175 mm)
+  * Z:   66 ..  156 mm (parcheggio AP_PARKQTA = 155 mm)
+- Parametri Cyflex/Pinza (da cyflex.cfg / pinze.cfg):
+  * Quota parcheggio asse Y sicurezza: 125 mm
+  * Ingombro pianetti: 80 mm
+  * Ingombro pinza: DimX = 153 mm, DimY1 = 32 mm, DimY2 = 32 mm (totale Y = 64 mm)
+  * Offset battuta: -288.9 mm
+- Compilatore ufficiale da riga di comando:
+  "C:\Scm Group\Xilog Plus\Bin\WinXiso.exe" "<percorso.xxl>" -s
+  (eseguire con working directory "C:\Scm Group\Xilog Plus\Bin")
+- ATTENZIONE BUG/LIMITI VERIFICATI DI WINXISO.EXE E XILOG PLUS:
+  1) Limite binario XILK = 64 KB (65.536 byte) per file .PGM.
+     Ogni istruzione XBO occupa ~146 byte nel .PGM -> MAX SICURO 380 fori XBO
+     per file (~56 KB). Oltre 450-500 fori si supera il limite 64 KB!
+  2) WinXiso.exe TRONCA il nome del file al PRIMO punto '.' !
+     Es.: "S6_D4.5_P.xxl" diventa "S6_D4.pgm" (SBAGLIATO!).
+     Usare sempre '_' al posto di '.' nei nomi file (es. "S6_D4_5_P.xxl").
+  3) Usare CRLF singolo (\r\n) ASCII nei file .xxl (mai \r\r\n).
+
+--------------------------------------------------------------------------------
+2. MAPPA REALE MANDRINI E PUNTE (SPINDLES.CFG + def.tlg + Tools.cfg)
+--------------------------------------------------------------------------------
+ATTENZIONE: def.tlg e Tools.cfg del backup su cui si basa questa tabella sono
+datati 04/03/2014! Sul PC bordo macchina una punta potrebbe essere stata
+sostituita, rimossa o scambiata rispetto a questa lista.
+
+MANDRINI VERTICALI F=1 (Type=1):
+  T= 1 | Off=(  0,   0,  0) | Punta PL D10 L75 F1  | D=10  | N="L" (lancia) | L=75 UL=40
+  T= 2 | Off=(  0,  32,  0) | Punta P D8 L73 F1    | D=8   | N="P" (piatta) | L=73 UL=30
+  T= 3 | Off=(  0,  64,  0) | Punta P D8 L73 F1    | D=8   | N="P" (piatta) | L=73 UL=30
+  T= 4 | Off=(  0,  96,  0) | Punta P D8 L73 F1    | D=8   | N="P" (piatta) | L=73 UL=30
+  T= 5 | Off=(  0, 128,  0) | Punta P D4.5 L74 F1  | D=4.5 | N="P" (piatta) | L=74 UL=30
+  T= 6 | Off=( 32,  32,  0) | Punta P D8 L73 F1    | D=8   | N="P" (piatta) | L=73 UL=30
+  T= 7 | Off=( 64,  32,  0) | Punta P D8 L73 F1    | D=8   | N="P" (piatta) | L=73 UL=30
+  T= 8 | Off=( 96,  32,  0) | Punta P D14 L35 L76  | D=14  | N="P" (piatta) | L=74 UL=35
+  T= 9 | Off=(128,  32,  0) | Punta P D6 L74 F1    | D=6   | N="P" (piatta) | L=74 UL=30
+  T=10 | Off=(160,  32,  0) | Punta P D6 L74 F1    | D=6   | N="P" (piatta) | L=74 UL=30
+  T=11 | Off=(192,  32,  0) | Punta P D6 L74 F1    | D=6   | N="P" (piatta) | L=74 UL=30
+  T=12 | Off=(224,  32,  0) | Punta P D6 L74 F1    | D=6   | N="P" (piatta) | L=74 UL=30
+
+NOTE SU PUNTE MANCANTI IN def.tlg (backup 2014):
+- D=5 NON presente ne' in def.tlg ne' in Tools.cfg
+- D=35 cerniere ("Punta P D35 L35 L76") e D=4.5 lancia ("Punta PL D4.5 L74 F1")
+  sono presenti SOLO nel catalogo Tools.cfg, NON assegnate ai mandrini in def.tlg!
+- Solo la D=10 (T=1) e' a lancia N="L" (passante). Tutte le altre sono piatte N="P".
+
+MANDRINI ORIZZONTALI F=2..5 (Type=1):
+  T=58 | F=4 | Off=(-31.8, 88.2, -65.8) | Punta P D8 L55 F4F5 | D=8 | N="P" | L=55 UL=30
+  T=59 | F=5 | Off=(-31.9, 32.5, -65.8) | Punta P D8 L55 F4F5 | D=8 | N="P" | L=55 UL=30
+  T=60 | F=2 | Off=(136.1, -0.1, -66.0) | Punta P D8 L55 F2F3 | D=8 | N="P" | L=55 UL=30
+  T=61 | F=3 | Off=(191.2,  0.0, -66.1) | Punta P D8 L55 F2F3 | D=8 | N="P" | L=55 UL=30
+  T=62 | F=2 | Off=(136.1, 63.9, -66.0) | Punta P D8 L55 F2F3 | D=8 | N="P" | L=55 UL=30
+  T=63 | F=3 | Off=(191.2, 64.0, -66.1) | Punta P D8 L55 F2F3 | D=8 | N="P" | L=55 UL=30
+
+LAMA INTEGRATA (Type=3):
+  T=82 | F=1 | Off=(160.0, 176.8, -21.8) | Disco integrata | R=60 mm (D=120) | sp=3.2 mm | corona utile=12 mm
+
+--------------------------------------------------------------------------------
+3. SINTASSI REALE .XXL VERIFICATA SUI .PGM STORICI CON WINXISO.EXE
+--------------------------------------------------------------------------------
+Intestazione obbligatoria:
+  H DX=<L> DY=<H> DZ=<Spess> -B C=0 V70 T=1073741824 R=1 *MM /"def.tlg"
+
+Fori verticali F=1 (es. verificati su GAMBETTE.pgm, ANTA DX.pgm, Prova agganci.pgm):
+  XBO X=<lungo DX> Y=<lungo DY> Z=<prof> D=<4.5|6|8|10|14> R=<n#> x=<pX> y=<pY> N=<"P"|"L"> F=1 K=0 P=0
+  Esempi reali:
+    XBO X=20 Y=45 Z=27 D=10 R=1# x=0 y=0 N="L" F=1 K=0 P=0
+    XBO X=791.50 Y=25 Z=5 D=4.5 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+    XBO X=50 Y=140 Z=15 D=14 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+    XBO X=60 Y=39 Z=11 D=8 R=3# x=150 y=0 N="P" F=1 K=0 P=0
+
+Fori orizzontali F=2 / F=3 (lati SX/DX) - ATTENZIONE A X E Y!
+  X = quota nello SPESSORE (DZ/2)
+  Y = quota lungo DY
+  Esempi reali (aimaretti FONDO.pgm, Aimaretti cassone Elemento 1.pgm, 0LateraleTest.pgm):
+    XBO X=DZ/2 Y=60 Z=20 D=8 R=3# x=0 y=150 N="P" F=2 K=0 P=0
+    XBO X=11.5 Y=60 Z=15 D=8 R=4 x=0 y=60 N="P" V=60 F=3 K=0 P=0
+
+Fori orizzontali F=4 / F=5 (bordi ANT/POST):
+  X = quota lungo DX
+  Y = quota nello SPESSORE (DZ/2)
+  Esempio reale (aimaretti CAPPELLO FIANCHI.pgm):
+    XBO X=40 Y=9 Z=20 D=8 R=2# x=340 y=0 N="P" F=4 K=0 P=0
+
+Macro reali storiche:
+  - LONG Y=DY-35 Z=10                         (lama integrata; stare con Y >= 125 mm)
+  - BOCEX X=400 Y=60 Z=10 S=64# D=6 N="P"     (serie passo 64 mm)
+  - CERNIE_2 X=70 Y=5 Z=16 S=14# a=8 B=9# G=45# (richiede D=35!)
+  - PUSH_OFF                                  (pannelli lunghi DX > 1500 mm)
+
+--------------------------------------------------------------------------------
+4. SCHERMATA "MDI F6" - PULSANTI REALI E SUBROUTINE KVARA (2000.cfu / 3000.cfu)
+--------------------------------------------------------------------------------
+TABELLA 1: "Test manuali - Generale 1" (file: Cfg\mdi_gl01.ini)
+  Riga 1: open_x.bmp       -> M402  (apri pinza X)
+          close_x.bmp      -> M403  (chiudi pinza X)
+          close_x_ap.bmp   -> M404  (chiudi/apertura pinza X)
+  Riga 2: press_up.bmp     -> M410  (salita pianetto/pressore 1)
+          press_dw.bmp     -> M411  (discesa pianetto/pressore 1)
+          press_up.bmp     -> M412  (salita pianetto/pressore 2)
+          press_dw.bmp     -> M413  (discesa pianetto/pressore 2)
+  Riga 3: bdf_up.bmp       -> M400  (battuta di riferimento su)
+          bdf_dw.bmp       -> M401  (battuta di riferimento giu')
+          ACC_ON_cy.bmp    -> M418  (inserimento accostatore laterale)
+          ACC_OFF_cy.bmp   -> M419  (disinserimento accostatore laterale)
+          soffiatore.bmp   -> M426  (soffiatore)
+  Riga 4: Cute614.bmp (lucchetto verde aperto) -> JSR 3000
+
+TABELLA 2: "Test manuali - head 3" (file: Cfg\mdi_mn03.ini)
+  Riga 1: mantstnm.bmp (+ casella input 2 cifre) -> ?%%ETK       (richiama/abbassa singolo mandrino)
+          mantstrm_ON.bmp                        -> ?%%ETK[17]=1 (rotazione mandrini ON - MAI durante cambio punte!)
+          mantstrm_OFF.bmp                       -> ?%%ETK[17]=0 (rotazione mandrini OFF)
+  Riga 2: cute021.bmp (mandrino giallo/rosso)    -> JSR 2000     (CICLO UFFICIALE ATTREZZAGGIO/CAMBIO PUNTE!)
+
+TABELLA 3: "Comandi MDI" (ISO)
+  - Quota + tasto PARK (porta X/Y/Z a AP_PARKQTA: -485 / -175 / 155 mm)
+  - Velocita' + tasto RAPID
+  - Riga comando ISO manuale + campo Utensili T
+
+CODICE REALE SUBROUTINE :2000 (Kvara\DiscoC\Iso\2000.cfu) - ATTREZZAGGIO UTENSILI:
+  :2000           ;ciclo fisso per attrezzaggio utensili
+  MLV=0           ;shift origine livello 0
+  ?%ETK[0]=0      ;reset fusi e stop motore
+  ?%ETK[1]=0
+  ?%ETK[2]=0
+  ?%ETK[17]=0
+  G0 G53 Z((%ax[2].pa[22]/1000))   ;asse Z in finecorsa + (156 mm)
+  M416                             ;salita pianetti 1/2
+  G0 G53 Y((%ax[1].pa[22]/1000))   ;asse Y in finecorsa + (923 mm)
+  M418                             ;inserimento accostatore laterale
+  RET
+
+CODICE REALE SUBROUTINE :3000 (Kvara\DiscoC\Iso\3000.cfu) - ATTUATORI A RIPOSO:
+  :3000           ;ciclo fisso per posizionamento attuatori a riposo
+  ?%ETK[0]=0
+  ?%ETK[1]=0
+  ?%ETK[2]=0
+  ?%ETK[17]=0
+  M425            ;Reset alta pressione pinza
+  M410            ;salita pianetto 1
+  M412            ;salita pianetto 2
+  M403            ;Chiude pinza
+  M401            ;Discesa battuta laterale
+  RET
+
+--------------------------------------------------------------------------------
+5. COSA SIGNIFICA "DialWithMode" (F_DNC20_DialWithModes2) E PERCHE' BLOCCA MDI F6
+--------------------------------------------------------------------------------
+- In Country\ITA\Sys.msg riga 1035: @97,"F_DNC20_DialWithModes2"
+- NON e' una funzione di cambio punta! E' l'errore interno di dialogo seriale
+  Xilog Plus <-> CN Kvara (DNC20 su COM1) quando Xilog prova a entrare in
+  modalita' MDI / eseguire un comando, ma il CN rifiuta o non risponde nel modo
+  atteso.
+- Checklist cause reali (in ordine di controllo):
+  1) Taratura assi (F5) NON eseguita dopo l'accensione (quote 0 / 0 / 0).
+     Senza taratura o con emergenza / aria (pressostato) / sportello aperto,
+     il CN blocca JSR 2000, JSR 3000 e gli M4xx.
+  2) Chiave/selettore "NO-MODE" o "NO-EDIT" attivo sul pannello o sul paddle
+     (paddle.ini: No Mode / No Edit).
+  3) Dopo aver cliccato l'icona in MDI F6 (es. JSR 2000), serve sportello
+     CHIUSO, nessun allarme attivo e pressione del pulsante fisico verde START
+     per muovere gli assi Z e Y. Solo a macchina ferma premere emergenza e
+     aprire lo sportello per svitare/sostituire le punte.
+  4) Se F_DNC20_DialWithModes2 esce su OGNI schermata (F2/F4/F5/F6), verificare
+     stato connessione CN / linea seriale COM1 (9600,o,8,1) ed eventuali errori
+     PLC / CanOpen attivi.
+
+--------------------------------------------------------------------------------
+6. PROBLEMA ATTUALE DA RISOLVERE + PROGETTO CYFLEXSTIPPLE STUDIO
+--------------------------------------------------------------------------------
+- Problema attuale: verificare quali punte fisiche reali corrispondono oggi
+  ai richiami in def.tlg (dato che def.tlg di backup e' del 2014) e capire come
+  sbloccare MDI F6 -> JSR 2000 per cambiare eventualmente le punte in comodita'.
+- Progetto creato: CyflexStipple Studio (quadri chiaroscuro a fori organici
+  Flow-Field / Weighted Voronoi / Blue-Noise Poisson con guardia anti-rottura
+  del ponte di legno, mappa porosita' 80x80 mm e protezione anisotropa vena).
+  * Cartella locale: H:\CyflexStipple_Studio\ (avvio: AVVIA_CYFLEX_STIPPLE.bat)
+  * GitHub Repo:     https://github.com/paolopolibello/CyflexStipple-Studio
+  * Demo Web Online: https://paolopolibello.github.io/CyflexStipple-Studio/
+    (da PC ufficio esporta un solo .ZIP con .XXL <= 380 fori + SVG 1:1 +
+     REPORT.txt + COMPILA_TUTTI_IN_PGM.bat compatibile XP/Win7/10/11)
+- Kit diagnostico gia' pronto e compilato (in TEST_PUNTE_CYFLEX\):
+  * 01_SCALA_COMPLETA_14_a_4_5.pgm (pannello 600x400x18, Z=8 cieco, Y=180..280:
+    1 foro D14 P @ X=100, 2 fori D10 L @ X=200, 3 fori D8 P @ X=300,
+    4 fori D6 P @ X=400, 5 fori D4.5 P @ X=500)
+  * 01b_SCALA_SENZA_TIPO_N.pgm (stessa scala senza N="P"/"L")
+  * SINGOLE\ (S1_D14_P, S2_D10_L, S3_D10_P, S4_D8_P, S5_D6_P, S6_D4_5_P,
+    S7_D4_5_L, S8_D5_P, S9_D35_P)
+  * MANDRINI_SPERIMENTALE\T1_T12_SINGOLI_MANDRINI.pgm (sperimentale XBO T=1..12
+    senza D=, verificare prima in simulazione Xilog Plus!)
+  * MAPPA_TEST_PUNTE.svg + LEGGIMI_TEST_PUNTE.txt + COMPILA_TUTTI_IN_PGM.bat
+
+PROSSIMO PASSO CONSIGLIATO:
+1) Sbloccare MDI F6 / verificare Taratura F5, chiave No-Mode e connessione COM1.
+2) Eseguire 01_SCALA_COMPLETA_14_a_4_5.pgm (o i SINGOLE\) su scarto 600x400x18
+   e misurare col calibro ogni foro + forma fondo (piatto=P / conico=L).
+3) Recuperare il file def.tlg ATTUALE dal PC bordo macchina
+   (C:\Scm Group\Xilog Plus\Job\def.tlg) e riportare le misure reali.
+================================================================================

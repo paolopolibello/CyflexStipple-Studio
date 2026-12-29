@@ -4,6 +4,8 @@ Generatore web locale (zero dipendenze esterne, solo Python 3 stdlib) per trasfo
 
 **Demo Web Online:** https://paolopolibello.github.io/CyflexStipple-Studio/
 
+**Download Kit Officina (.ZIP):** https://paolopolibello.github.io/CyflexStipple-Studio/downloads/KIT_CYFLEX_F900_COMPLETO.zip *(include `KIT_FACILE_CYFLEX_XP`, `TEST_PUNTE_CYFLEX` con scala 14→4.5 e tutti i `.pgm`, e `CONTESTO_CYFLEX_F900_PER_GEMINI.txt`)*
+
 *(Dalla demo online puoi progettare, controllare la sicurezza e scaricare in 1 click uno `.ZIP` con tutti i `.XXL` già divisi `<= 380` fori, `SVG 1:1`, `REPORT.txt` e `COMPILA_TUTTI_IN_PGM.bat` compatibile Windows XP/7/10/11 per convertirli sul PC della macchina; in locale con `AVVIA_CYFLEX_STIPPLE.bat` hai lettura live di `def.tlg` e compilazione `.PGM` diretta.)*
 
 ## Avvio rapido

@@ -1,0 +1,58 @@
+=================================================================
+ GUIDA IN ITALIANO SEMPLICE - SCHERMATA MDI F6 (CYFLEX F900)
+=================================================================
+
+1) DOVE CAMBIARE LE PUNTE (TOGLIE LA PINZA/TESTA DALLE SCATOLE)
+   Vai in:  MDI F6  ->  icona centrale "Test manuali - head 3"
+   Clicca l'icona in BASSO (mandrino giallo/rosso, cute021.bmp)
+   -> Lancia il ciclo ufficiale JSR 2000 ("attrezzaggio utensili"):
+        - Spegne motori e resetta i mandrini
+        - Porta Z tutto in alto (finecorsa +156 mm)
+        - Fa salire i pianetti (M416)
+        - Porta Y tutto indietro (finecorsa +923 mm)
+        - Inserisce l'accostatore laterale (M418)
+   ATTENZIONE SICUREZZA:
+   - Per eseguirlo serve: macchina tarata (F5), sportello chiuso,
+     nessun allarme, chiave NO-MODE disattivata, e premere START.
+   - SOLO quando gli assi Y e Z sono fermi: premi EMERGENZA,
+     apri lo sportello e cambia le punte.
+
+2) ALTRI PULSANTI IN "Test manuali - head 3"
+   - Icona in alto con freccia su/giu' + casella bianca (?%ETK):
+     Scrivi il numero del mandrino (es. 1..12) e clicca per
+     abbassare/alzare SOLO quel singolo mandrino.
+   - Icona ON  (?%ETK[17]=1): ACCENDE LA ROTAZIONE!
+     MAI premerla mentre cambi le punte!
+   - Icona OFF (?%ETK[17]=0): spegne la rotazione.
+
+3) PULSANTI IN "Test manuali - Generale 1" (icona bassa)
+   - Riga 1: M402 = Apri pinza | M403 = Chiudi pinza | M404 = Apri/chiudi
+   - Riga 2: M410/M411 = Pressore 1 su/giu' | M412/M413 = Pressore 2 su/giu'
+   - Riga 3: M400/M401 = Battuta su/giu' | M418/M419 = Accostatore ON/OFF
+             M426 = Soffiatore aria
+   - Lucchetto verde aperto (JSR 3000): rimette tutto a riposo
+     (spegne mandrini, reset alta pressione pinza, pianetti su,
+      chiude pinza, abbassa battuta).
+
+4) SCHERMATA "ISO" -> tasto PARK
+   Manda gli assi a quota di parcheggio:
+     X = -485 mm,  Y = -175 mm,  Z = 155 mm.
+
+5) PERCHE' ESCE "F_DNC20_DialWithModes2" E NON TI FA CLICCARE
+   Non e' un comando per cambiare punta: e' un errore di dialogo
+   tra Xilog Plus e il CN Kvara (COM1) quando la macchina non e'
+   pronta ad accettare MDI F6.
+   Controlla in questo ordine:
+     [1] Hai eseguito Taratura F5? (Se le quote segnano 0/0/0 no!)
+     [2] Chiave/selettore NO-MODE o NO-EDIT attivo? Disattivalo.
+     [3] Emergenza inserita, aria bassa o sportello aperto?
+     [4] Se lo fa su OGNI tasto (F2/F4/F5/F6): cavo/linea COM1
+         (esegui 04_DIAGNOSTICA_PC_MACCHINA.bat).
+
+6) MAPPA PUNTE NEL BACKUP def.tlg (04/03/2014 - DA VERIFICARE!)
+   T=1  : D=10  Lancia (N="L")     | T=8  : D=14  Piatta (N="P")
+   T=5  : D=4.5 Piatta (N="P")     | T=9..12: D=6 Piatta (N="P")
+   T=2,3,4,6,7 : D=8 Piatta (N="P")
+   Orizzontali F=2..5 (T=58..63): tutte D=8 Piatta (N="P")
+   Lama integrata: T=82 (R=60 mm, sp=3.2 mm, corona=12 mm)
+=================================================================

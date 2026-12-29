@@ -1,0 +1,17 @@
+=================================================================
+ KIT FACILE CYFLEX F900 (WINDOWS XP / 7 / 10 / 11)
+=================================================================
+Doppio click su:  00_MENU_FACILE_CYFLEX.bat
+
+COSA FA (E COSA NON FA PER SICUREZZA):
+- SI: compila .XXL -> .PGM con controllo 64 KB e punti '.',
+  copia il test scala punte in Xilog Plus\Job, salva una copia
+  della def.tlg ATTUALE, controlla COM1/Xilog3.ini e apre la
+  guida umana ai tasti MDI F6.
+- NO: un file .bat NON invia comandi diretti alla COM1 per
+  muovere assi, pinza o mandrini! La porta COM1 e' gestita
+  esclusivamente da Xilog Plus <-> Kvara: forzarla da fuori
+  sarebbe pericoloso e potrebbe bloccare il CN.
+  Per muovere la testa (cambio punte = JSR 2000) usa sempre
+  Xilog Plus -> MDI F6 in sicurezza.
+=================================================================
