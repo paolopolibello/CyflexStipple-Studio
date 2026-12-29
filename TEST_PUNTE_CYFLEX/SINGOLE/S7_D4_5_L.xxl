@@ -1,0 +1,3 @@
+H DX=600.00 DY=400.00 DZ=18.00 -B C=0 V70 T=1073741824 R=1 *MM /"def.tlg"
+; TEST SINGOLO: D=4.5 N="L" - Test alternativo: D4.5 lancia (solo in Tools.cfg)
+XBO X=460.00 Y=220.00 Z=8.00 D=4.5 R=1# x=0 y=0 N="L" F=1 K=0 P=0

@@ -1,0 +1,45 @@
+=================================================================
+ TEST SCALA PUNTE REALI - SCM CYFLEX F900
+=================================================================
+Pannello di scarto consigliato: DX=600 x DY=400 x DZ=18 mm
+(va bene qualsiasi spessore >= 12 mm: i fori sono ciechi Z=8 mm!).
+Tutti i fori sono tra Y=180 e Y=280 mm (ben lontani dalla pinza).
+
+COSA TROVI QUI:
+1. 01_SCALA_COMPLETA_14_a_4_5.xxl / .pgm
+   Richiama in fila da sinistra a destra le 5 punte reali di def.tlg:
+     X=100 -> 1 foro  : D=14  N="P" (atteso mandrino 8)
+     X=200 -> 2 fori  : D=10  N="L" (atteso mandrino 1 - punta a lancia!)
+     X=300 -> 3 fori  : D=8   N="P" (atteso mandrini 2,3,4,6,7)
+     X=400 -> 4 fori  : D=6   N="P" (atteso mandrini 9,10,11,12)
+     X=500 -> 5 fori  : D=4.5 N="P" (atteso mandrino 5)
+   Misura ogni colonna col calibro e guarda il fondo del foro
+   (piatto = P, conico a punta = L)!
+
+2. 01b_SCALA_SENZA_TIPO_N.xxl / .pgm
+   Stessa identica scala ma SENZA il parametro N="P"/"L":
+   usala se 01 da' errore per tipo punta (es. una D10 piatta al posto di lancia).
+
+3. SINGOLE\ (1 file per punta)
+   Se la scala completa si ferma per "utensile mancante", lancia i file
+   singoli uno a uno per scoprire ESATTAMENTE quale manca o quale punta e' diversa.
+   Include anche prove alternative per punte non presenti nel backup def.tlg 2014:
+     S3_D10_P  (D=10 piatta)
+     S7_D4_5_L (D=4.5 lancia)
+     S8_D5_P   (D=5 piatta)
+     S9_D35_P  (D=35 cerniere)
+
+4. MANDRINI_SPERIMENTALE\T1_T12_SINGOLI_MANDRINI.xxl / .pgm
+   Testa i 12 mandrini verticali T=1..12 uno per volta in griglia 2x6:
+     Riga bassa (Y=190): T1 T2 T3 T4 T5 T6  (X=100,180,260,340,420,500)
+     Riga alta  (Y=290): T7 T8 T9 T10 T11 T12 (X=100,180,260,340,420,500)
+   ATTENZIONE: usa XBO con T=<n> senza D=: verificalo PRIMA in simulazione
+   Xilog Plus sulla macchina per confermare che la CN lo gestisca!
+
+5. MAPPA_TEST_PUNTE.svg
+   Mappa visiva 1:1 del pannello con gli spazi "Misurato: ____ mm".
+
+CONSIGLIO IMPORTANTE:
+Il file def.tlg su cui si basa questo backup e' datato 04/03/2014.
+Per avere la certezza assoluta, copia anche il file def.tlg ATTUALE
+dal PC bordo macchina (C:\Scm Group\Xilog Plus\Job\def.tlg) e mandamelo!

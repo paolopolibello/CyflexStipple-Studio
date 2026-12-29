@@ -177,7 +177,7 @@ window.ZipExport = (function () {
       }
       const sortedDs = Array.from(buckets.keys()).sort((a, b) => a - b);
       for (const d of sortedDs) {
-        const dTag = Number.isInteger(d) ? String(d) : d.toFixed(1);
+        const dTag = (Number.isInteger(d) ? String(d) : d.toFixed(1)).replace(".", "_");
         groups.push({ tag: `_D${dTag}`, items: buckets.get(d) });
       }
     } else {

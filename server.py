@@ -646,7 +646,7 @@ class StippleHandler(SimpleHTTPRequestHandler):
             for h in holes:
                 d = round(float(h["d"]), 2)
                 buckets.setdefault(d, []).append(h)
-            groups = [(f"_D{fmt_num(d, 1)}", buckets[d]) for d in sorted(buckets.keys())]
+            groups = [(f"_D{fmt_num(d, 1).replace('.', '_')}", buckets[d]) for d in sorted(buckets.keys())]
         else:
             groups = [("", holes)]
 

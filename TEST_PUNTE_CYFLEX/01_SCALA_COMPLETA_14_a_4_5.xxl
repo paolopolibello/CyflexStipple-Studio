@@ -1,0 +1,24 @@
+H DX=600.00 DY=400.00 DZ=18.00 -B C=0 V70 T=1073741824 R=1 *MM /"def.tlg"
+; TEST SCALA PUNTE REALI def.tlg - SCM Cyflex F900
+; Pannello scarto: 600 x 400 x 18 mm (o >= 12 mm), profondita' cieca Z=8 mm
+; Colonne da SINISTRA (X=100) a DESTRA (X=500):
+;   1 foro  = D=14  N="P" (mandrino 8)
+;   2 fori  = D=10  N="L" (mandrino 1 - punta a lancia!)
+;   3 fori  = D=8   N="P" (mandrini 2,3,4,6,7)
+;   4 fori  = D=6   N="P" (mandrini 9,10,11,12)
+;   5 fori  = D=4.5 N="P" (mandrino 5)
+XBO X=100.00 Y=180.00 Z=8.00 D=14 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=200.00 Y=180.00 Z=8.00 D=10 R=1# x=0 y=0 N="L" F=1 K=0 P=0
+XBO X=200.00 Y=205.00 Z=8.00 D=10 R=1# x=0 y=0 N="L" F=1 K=0 P=0
+XBO X=300.00 Y=180.00 Z=8.00 D=8 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=300.00 Y=205.00 Z=8.00 D=8 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=300.00 Y=230.00 Z=8.00 D=8 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=400.00 Y=180.00 Z=8.00 D=6 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=400.00 Y=205.00 Z=8.00 D=6 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=400.00 Y=230.00 Z=8.00 D=6 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=400.00 Y=255.00 Z=8.00 D=6 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=500.00 Y=180.00 Z=8.00 D=4.5 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=500.00 Y=205.00 Z=8.00 D=4.5 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=500.00 Y=230.00 Z=8.00 D=4.5 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=500.00 Y=255.00 Z=8.00 D=4.5 R=1# x=0 y=0 N="P" F=1 K=0 P=0
+XBO X=500.00 Y=280.00 Z=8.00 D=4.5 R=1# x=0 y=0 N="P" F=1 K=0 P=0

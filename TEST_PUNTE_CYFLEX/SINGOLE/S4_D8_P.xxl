@@ -1,0 +1,3 @@
+H DX=600.00 DY=400.00 DZ=18.00 -B C=0 V70 T=1073741824 R=1 *MM /"def.tlg"
+; TEST SINGOLO: D=8 N="P" - Attesa in def.tlg 2014 (mandrini 2,3,4,6,7)
+XBO X=280.00 Y=220.00 Z=8.00 D=8 R=1# x=0 y=0 N="P" F=1 K=0 P=0
