@@ -328,6 +328,7 @@
             <div class="field">
               <label>Ordine foratura</label>
               <select id="drillOrder">
+                <option value="thermal_interleaved">Anti-Calore (alterna Ø + zone)</option>
                 <option value="small_to_large">Piccoli → Grandi Ø (TSP)</option>
                 <option value="checkerboard">Scacchiera anti-vibrazione</option>
                 <option value="sweep">Scansione X sinistra→destra</option>
@@ -342,6 +343,7 @@
             </div>
           </div>
           <label class="check-row"><input id="addPushOff" type="checkbox" /> Aggiungi <code>PUSH_OFF</code> se DX &gt; 1500 mm</label>
+          <div id="thermalNote" class="note">Stima carico termico punte/motore (non °C): seleziona "Anti-Calore" per alternare i mandrini singoli (T=1, T=5, T=8).</div>
         </div>
       </details>
 

@@ -42,6 +42,9 @@ window.CyflexMachine = (function () {
       minBridgeThrough: 4.5,
       maxSafePorosity: 34,
       minBackWall: 3.5,
+      heatFactor: 1.0,
+      maxConsecSingleBit: 140,
+      coolPauseSec: 60,
       note: "Ottimo per quadri a fori: strati incrociati, tiene bene ponti da 3 mm (cieco) / 4.5 mm (passante).",
     },
     mdf_chiaro: {
@@ -57,6 +60,9 @@ window.CyflexMachine = (function () {
       minBridgeThrough: 5.0,
       maxSafePorosity: 30,
       minBackWall: 4.0,
+      heatFactor: 1.35,
+      maxConsecSingleBit: 100,
+      coolPauseSec: 90,
       note: "Isotropo (senza vena): ottima resa ombre, ma sbava se forato troppo vicino con ponti sotto 3.5 mm.",
     },
     mdf_nero: {
@@ -72,6 +78,9 @@ window.CyflexMachine = (function () {
       minBridgeThrough: 5.0,
       maxSafePorosity: 30,
       minBackWall: 4.0,
+      heatFactor: 1.35,
+      maxConsecSingleBit: 100,
+      coolPauseSec: 90,
       note: "Contrasto massimo (rivestimento chiaro su anima nera Valchromat / MDF tinto in massa).",
     },
     rovere: {
@@ -87,6 +96,9 @@ window.CyflexMachine = (function () {
       minBridgeThrough: 6.0,
       maxSafePorosity: 26,
       minBackWall: 4.5,
+      heatFactor: 1.4,
+      maxConsecSingleBit: 95,
+      coolPauseSec: 90,
       note: "Legno massello: usa protezione anisotropa lungo vena per evitare fessurazioni tra fori allineati!",
     },
     abete: {
@@ -102,6 +114,9 @@ window.CyflexMachine = (function () {
       minBridgeThrough: 6.5,
       maxSafePorosity: 24,
       minBackWall: 4.5,
+      heatFactor: 0.85,
+      maxConsecSingleBit: 160,
+      coolPauseSec: 45,
       note: "Legno tenero fibroso: ponti abbondanti soprattutto lungo vena per evitare strappi in foratura.",
     },
     noce: {
@@ -117,6 +132,9 @@ window.CyflexMachine = (function () {
       minBridgeThrough: 5.5,
       maxSafePorosity: 26,
       minBackWall: 4.5,
+      heatFactor: 1.35,
+      maxConsecSingleBit: 100,
+      coolPauseSec: 90,
       note: "Elegante contrasto scuro; proteggere i ponti lungo vena.",
     },
     nobilitato_bianco: {
@@ -132,6 +150,9 @@ window.CyflexMachine = (function () {
       minBridgeThrough: 6.5,
       maxSafePorosity: 25,
       minBackWall: 4.5,
+      heatFactor: 1.3,
+      maxConsecSingleBit: 100,
+      coolPauseSec: 75,
       note: "Truciolare fragile: richiede ponti piu' larghi per non scheggiare la melammina tra i fori.",
     },
   };

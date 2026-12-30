@@ -839,6 +839,27 @@ window.StippleEngine = (function () {
 
     const result = [];
     let lx = 0, ly = 0;
+
+    if (mode === "thermal_interleaved") {
+      // Alterna i diametri in onde da ~36 fori per raffreddare i mandrini singoli (T=1, T=5, T=8)
+      // e distribuisce i fori su zone diverse del pannello (solo ~0.5 s extra per cambio mandrino).
+      const WAVE_SIZE = 36;
+      const queues = keys.map((k) => nnSort(byDia.get(k), 0, 0));
+      let waveIdx = 0;
+      while (queues.some((q) => q.length > 0)) {
+        for (let qi = 0; qi < queues.length; qi++) {
+          const q = queues[qi];
+          if (!q.length) continue;
+          const take = Math.min(WAVE_SIZE, q.length);
+          // Alterna inizio/fine coda cosi' ogni onda raffredda anche la zona legno precedente
+          if (waveIdx % 2 === 0) result.push(...q.splice(0, take));
+          else result.push(...q.splice(q.length - take, take).reverse());
+        }
+        waveIdx++;
+      }
+      return result;
+    }
+
     for (const k of keys) {
       const grp = byDia.get(k);
       if (mode === "checkerboard") {
@@ -1044,8 +1065,58 @@ window.StippleEngine = (function () {
     const globalAreaPct = (totalAreaRemoved / panelArea) * 100;
     const residualVolPct = clamp(100 - (totalVolRemoved / panelVol) * 100, 0, 100);
 
+    // Stima carico termico punte & motore (euristica basata su Z/D, mandrini reali Cyflex e materiale — NON °C)
+    const matInfo = (window.CyflexMachine && window.CyflexMachine.MATERIALS && window.CyflexMachine.MATERIALS[cfg.materialId]) || {
+      label: "Betulla",
+      heatFactor: 1.0,
+      maxConsecSingleBit: 140,
+      coolPauseSec: 60,
+    };
+    const SPINDLE_COUNTS = { 4.5: 1, 6: 4, 8: 5, 10: 1, 14: 1 }; // da SPINDLES.CFG reale
+    let maxConsecSameSpindle = 0;
+    let curRun = 0;
+    let runD = null;
+    let worstZD = 0;
+    let worstZDBit = null;
+    let deepRiskCount = 0;
+    for (const h of holes) {
+      const spCount = SPINDLE_COUNTS[Number(h.d)] || 1;
+      const zd = Math.min(dz + 8, h.z) / Math.max(1, h.d);
+      if (zd > worstZD) { worstZD = zd; worstZDBit = h.d; }
+      const zdLimit = h.d <= 5 ? 3.2 : 3.5;
+      if (zd > zdLimit) deepRiskCount++;
+      if (runD !== null && Math.abs(runD - h.d) < 0.05) {
+        curRun += 1 / spCount;
+      } else {
+        runD = h.d;
+        curRun = 1 / spCount;
+      }
+      if (curRun > maxConsecSameSpindle) maxConsecSameSpindle = curRun;
+    }
+    const dutyRatio = maxConsecSameSpindle / Math.max(1, matInfo.maxConsecSingleBit);
+    const coolBreaks = n > matInfo.maxConsecSingleBit * 2.2 ? Math.floor(n / (matInfo.maxConsecSingleBit * 2.2)) : 0;
+    const rawHeat = (Math.min(1.6, dutyRatio) * 42 + (worstZD > 3.2 ? 32 : worstZD > 2.5 ? 16 : 6) + Math.min(1.2, n / 1200) * 20) * (matInfo.heatFactor || 1.0);
+    const thermalScore = Math.round(clamp(rawHeat, 0, 100));
+    const thermalLevel = thermalScore >= 75 ? "hot" : thermalScore >= 52 ? "warm" : thermalScore >= 28 ? "ok" : "low";
+    const thermalNotes = [];
+    if (deepRiskCount > 0) thermalNotes.push(`${deepRiskCount} fori profondi (Z/D>${worstZDBit <= 5 ? "3.2" : "3.5"}, max Ø${worstZDBit} = ${worstZD.toFixed(1)}xD): rischio surriscaldamento/rottura punta`);
+    if (maxConsecSameSpindle > matInfo.maxConsecSingleBit) thermalNotes.push(`~${Math.round(maxConsecSameSpindle)} fori consecutivi su stesso mandrino: usa Ordine "Anti-Calore"`);
+    if (coolBreaks > 0) thermalNotes.push(`Consigliate ${coolBreaks} pause aria da ${matInfo.coolPauseSec || 60}s tra i file .PGM`);
+    const thermal = {
+      score: thermalScore,
+      level: thermalLevel,
+      worstZD,
+      worstZDBit,
+      deepRiskCount,
+      maxConsecSameSpindle: Math.round(maxConsecSameSpindle),
+      coolBreaks,
+      coolPauseSec: matInfo.coolPauseSec || 60,
+      materialLabel: matInfo.label || cfg.materialId,
+      notes: thermalNotes,
+    };
+
     // Tempo ciclo realistico Cyflex F900: rapidi ~650 mm/s, foratura ~45 mm/s media + dwell
-    const estSec = Math.round(rapidDist / 520 + (totalPlungeMm * 2) / 55 + n * 0.42 + toolChanges * 2.5);
+    const estSec = Math.round(rapidDist / 520 + (totalPlungeMm * 2) / 55 + n * 0.42 + toolChanges * 0.6);
     const pgmParts = Math.max(1, Math.ceil(n / 380));
 
     // Valutazione rischio globale
@@ -1053,7 +1124,7 @@ window.StippleEngine = (function () {
     let riskLevel = "safe";
     if (overlapCount > 0 || clampViolations > 0 || dy > 923) {
       riskLevel = "danger";
-    } else if (violatingCount > 0 || maxVolRemovedPct > maxSafeP || perfLines.length > 0 || frameViolations > 0) {
+    } else if (violatingCount > 0 || maxVolRemovedPct > maxSafeP || perfLines.length > 0 || frameViolations > 0 || thermalLevel === "hot") {
       riskLevel = "warn";
     }
 
@@ -1078,6 +1149,7 @@ window.StippleEngine = (function () {
       pgmParts,
       riskLevel,
       maxSafePorosityPct: maxSafeP,
+      thermal,
     };
   }
 

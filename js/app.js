@@ -96,7 +96,7 @@
       maxSafePorosityPct: 34,
       autoDownsize: true,
       autoProtect: true,
-      drillOrder: "small_to_large",
+      drillOrder: "thermal_interleaved",
       splitMode: "sequential",
       addPushOff: false,
       lightAngleDeg: 315,
@@ -369,10 +369,19 @@
       if (a.perfLines.length) notes.push(`${a.perfLines.length} linee perf.`);
       if (a.maxVolRemovedPct > a.maxSafePorosityPct) notes.push("zona densa");
       if (a.frameViolations) notes.push("su cornice");
+      if (a.thermal && a.thermal.level === "hot") notes.push("CARICO TERMICO ALTO");
       badge.textContent = `ATTENZIONE: ${notes.join(", ") || "controlla"}`;
     } else {
       badge.className = "risk-badge safe";
       badge.textContent = "STRUTTURA OK";
+    }
+
+    const thEl = $("thermalNote");
+    if (thEl && a.thermal) {
+      const th = a.thermal;
+      const lbl = th.level === "hot" ? "ALTO (fai pause!)" : th.level === "warm" ? "MEDIO-ALTO" : th.level === "ok" ? "OK" : "BASSO";
+      thEl.textContent = `Carico termico stimato (${th.materialLabel}, NON °C): ${lbl} (${th.score}/100) • Z/D max: ${th.worstZD.toFixed(1)}x${th.worstZDBit ? ` (Ø${th.worstZDBit})` : ""}${th.notes.length ? " • " + th.notes.join(" • ") : ""}`;
+      thEl.classList.toggle("warn", th.level === "hot" || th.level === "warm" || th.deepRiskCount > 0);
     }
 
     $("btnExportPgm").disabled =
@@ -603,6 +612,8 @@
       `Lavoro: ${stem}`,
       `Pannello: DX=${state.cfg.dx.toFixed(2)} x DY=${state.cfg.dy.toFixed(2)} x DZ=${state.cfg.dz.toFixed(2)} mm`,
       `Orientamento export: ${mInfo.label}`,
+      `Carico termico stimato (NON °C): ${state.analysis?.thermal ? `${state.analysis.thermal.score}/100 (${state.analysis.thermal.level}) • Z/D max ${state.analysis.thermal.worstZD.toFixed(1)}x` : "-"}`,
+      `Ordine foratura: ${state.cfg.drillOrder}${state.analysis?.thermal?.coolBreaks ? ` • Pause aria consigliate: ${state.analysis.thermal.coolBreaks}x ${state.analysis.thermal.coolPauseSec}s tra i .PGM (aspirazione sempre accesa!)` : " • Aspirazione sempre accesa"}`,
       `Profondita' Z: ${Number.isFinite(zMin) ? zMin.toFixed(1) : "-"} .. ${zMax.toFixed(1)} mm (${state.cfg.holeDepthMode})`,
       `Materiale: ${M.MATERIALS[state.cfg.materialId]?.label || state.cfg.materialId}`,
       `Modalita': ${state.cfg.artMode}`,
