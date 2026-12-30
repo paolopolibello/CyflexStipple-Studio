@@ -532,6 +532,8 @@
       img.onload = () => {
         state.sourceImg = img;
         state.activeDemo = null;
+        if ($("spiralControls")) $("spiralControls").style.display = "none";
+        if ($("btnSpiralPreset")) $("btnSpiralPreset").classList.remove("active");
         document.querySelectorAll("[data-demo]").forEach((b) => b.classList.remove("active"));
         const safeName = file.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_\-]/g, "_").slice(0, 32);
         if (safeName) {
@@ -981,11 +983,98 @@ ${warns}`;
       setStatus("Foto centrata e reimpostata (X=0, Y=0, 100%, 0°).");
     };
 
+    // Live adjustable geometric spiral generator (bianco su nero puro -> ideale "Fora Luci (LED)")
+    function renderSpiralCanvas() {
+      const size = 800;
+      const cv = document.createElement("canvas");
+      cv.width = size;
+      cv.height = size;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, size, size);
+
+      const arms = Math.max(1, Number($("spArms").value) || 2);
+      const turns = Math.max(0.2, Number($("spTurns").value) || 2.5);
+      const thick = Math.max(4, Number($("spThick").value) || 26);
+      const pow = Math.max(0.4, Number($("spPow").value) || 0.95);
+      const minR = ((Number($("spMinR").value) || 5) / 100) * (size * 0.48);
+      const maxR = Math.max(minR + 20, ((Number($("spMaxR").value) || 88) / 100) * (size * 0.48));
+      const rotRad = ((Number($("spRot").value) || 0) * Math.PI) / 180;
+
+      if ($("lblSpArms")) $("lblSpArms").textContent = String(arms);
+      if ($("lblSpTurns")) $("lblSpTurns").textContent = turns.toFixed(1);
+      if ($("lblSpThick")) $("lblSpThick").textContent = String(thick);
+      if ($("lblSpPow")) $("lblSpPow").textContent = pow.toFixed(2);
+      if ($("lblSpMinR")) $("lblSpMinR").textContent = `${$("spMinR").value}%`;
+      if ($("lblSpMaxR")) $("lblSpMaxR").textContent = `${$("spMaxR").value}%`;
+      if ($("lblSpRot")) $("lblSpRot").textContent = `${$("spRot").value}°`;
+
+      const cx = size * 0.5;
+      const cy = size * 0.5;
+      ctx.fillStyle = "#ffffff";
+      const steps = Math.round(280 * Math.max(1, turns));
+      for (let a = 0; a < arms; a++) {
+        const base = rotRad + (a * Math.PI * 2) / arms;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const ang = base + t * turns * Math.PI * 2;
+          const r = minR + (maxR - minR) * Math.pow(t, pow);
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+          const rr = (thick * (0.45 + 0.55 * t)) * 0.5;
+          ctx.beginPath();
+          ctx.arc(x, y, rr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (minR > 8) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(6, Math.min(minR * 0.55, thick * 0.65)), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return cv;
+    }
+
+    function applySpiral(resetView = false) {
+      state.activeDemo = "spiral";
+      state.sourceImg = renderSpiralCanvas();
+      if (resetView) {
+        state.cfg.jobName = "spirale_luce";
+        state.cfg.imgOffsetX = 0;
+        state.cfg.imgOffsetY = 0;
+        state.cfg.imgScalePct = 100;
+        state.cfg.imgInvert = true; // Fora Luci (LED) automatico!
+      }
+      if ($("spiralControls")) $("spiralControls").style.display = "flex";
+      document.querySelectorAll("[data-demo]").forEach((b) => b.classList.remove("active"));
+      if ($("btnSpiralPreset")) $("btnSpiralPreset").classList.add("active");
+      syncInputsFromCfg();
+      scheduleRegen(resetView);
+    }
+
+    if ($("btnSpiralPreset")) {
+      $("btnSpiralPreset").onclick = () => applySpiral(true);
+    }
+    ["spArms", "spTurns", "spThick", "spPow", "spMinR", "spMaxR", "spRot"].forEach((id) => {
+      if ($(id)) $(id).addEventListener("input", () => applySpiral(false));
+    });
+    if ($("btnDownloadSpiralPng")) {
+      $("btnDownloadSpiralPng").onclick = () => {
+        const cv = renderSpiralCanvas();
+        const a = document.createElement("a");
+        a.href = cv.toDataURL("image/png");
+        a.download = "spirale_luce_led.png";
+        a.click();
+      };
+    }
+
     // Demo buttons
     document.querySelectorAll("[data-demo]").forEach((btn) => {
       btn.onclick = () => {
         const key = btn.dataset.demo;
         state.activeDemo = key;
+        if ($("spiralControls")) $("spiralControls").style.display = "none";
+        if ($("btnSpiralPreset")) $("btnSpiralPreset").classList.remove("active");
         state.sourceImg = D.getDemo(key);
         state.cfg.jobName = `quadro_${key}`;
         state.cfg.imgOffsetX = 0;

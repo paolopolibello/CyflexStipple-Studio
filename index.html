@@ -52,6 +52,48 @@
             <button class="btn sm active" data-demo="portrait" type="button">Ritratto</button>
             <button class="btn sm" data-demo="volumes" type="button">Volumi</button>
             <button class="btn sm" data-demo="wave" type="button">Onda</button>
+            <button class="btn sm" id="btnSpiralPreset" type="button">Spirale</button>
+          </div>
+
+          <div id="spiralControls" style="display:none;flex-direction:column;gap:6px;padding:8px;border:1px solid rgba(251,191,36,0.35);border-radius:8px;background:rgba(251,191,36,0.06);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:11px;color:#fbbf24;">Generatore Spirale Regolabile</strong>
+              <button id="btnDownloadSpiralPng" type="button" class="btn sm" style="padding:2px 8px;font-size:10px;">Scarica PNG</button>
+            </div>
+            <div class="field-row-2">
+              <div class="field">
+                <label>Bracci <span id="lblSpArms" class="val">2</span></label>
+                <input id="spArms" type="range" min="1" max="8" step="1" value="2" />
+              </div>
+              <div class="field">
+                <label>Giri <span id="lblSpTurns" class="val">2.5</span></label>
+                <input id="spTurns" type="range" min="0.5" max="6.0" step="0.1" value="2.5" />
+              </div>
+            </div>
+            <div class="field-row-2">
+              <div class="field">
+                <label>Spessore <span id="lblSpThick" class="val">26</span></label>
+                <input id="spThick" type="range" min="6" max="60" step="1" value="26" />
+              </div>
+              <div class="field">
+                <label>Crescita <span id="lblSpPow" class="val">0.95</span></label>
+                <input id="spPow" type="range" min="0.5" max="1.8" step="0.05" value="0.95" />
+              </div>
+            </div>
+            <div class="field-row-2">
+              <div class="field">
+                <label>R. int % <span id="lblSpMinR" class="val">5%</span></label>
+                <input id="spMinR" type="range" min="0" max="40" step="1" value="5" />
+              </div>
+              <div class="field">
+                <label>R. est % <span id="lblSpMaxR" class="val">88%</span></label>
+                <input id="spMaxR" type="range" min="35" max="96" step="1" value="88" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Rotazione <span id="lblSpRot" class="val">0°</span></label>
+              <input id="spRot" type="range" min="0" max="360" step="5" value="0" />
+            </div>
           </div>
 
           <div class="field">
