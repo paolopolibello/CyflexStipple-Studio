@@ -264,24 +264,52 @@
     const extraZ = Number(c.throughExtraZMm);
     const totalZ = (Number(c.dz) + (Number.isFinite(extraZ) ? extraZ : 5)).toFixed(1);
     const minUL = getEnabledTools().reduce((m, t) => Math.min(m, t.usefulLen), 99);
+    const maxUL = getEnabledTools().reduce((m, t) => Math.max(m, t.usefulLen), 0);
     const capped = Number(totalZ) > minUL ? ` (cap UL ${minUL})` : "";
     $("lblThroughExtra").textContent = `+${(Number.isFinite(extraZ) ? extraZ : 5).toFixed(1)} mm (Z=${totalZ}${capped})`;
+    const blindMaxSafe = Math.max(2, Number(c.dz) - Number(c.minBackWallMm));
+    if (Number(c.blindDepthMm) > blindMaxSafe) {
+      $("lblBlindMax").textContent = `${Number(c.blindDepthMm).toFixed(1)} → ${blindMaxSafe.toFixed(1)} mm`;
+    }
+    if (Number(c.blindMinDepthMm) > Math.min(Number(c.blindDepthMm), blindMaxSafe)) {
+      $("lblBlindMin").textContent = `${Number(c.blindMinDepthMm).toFixed(1)} → ${Math.min(Number(c.blindDepthMm), blindMaxSafe).toFixed(1)} mm`;
+    }
     $("throughControls").style.display = c.holeDepthMode === "through" ? "flex" : "none";
     $("blindControls").style.display = c.holeDepthMode === "blind" ? "flex" : "none";
     $("blindControls").style.flexDirection = "column";
     $("blindControls").style.gap = "8px";
     $("flowFieldWrap").style.opacity = c.artMode === "flow" ? "1" : "0.45";
     const mInfo = M.mirrorModeFlags(c.exportMirrorMode || "norm");
+    const clampAfterM = mInfo.my && state.holes.length
+      ? state.holes.filter((h) => (c.dy - h.y) - h.d * 0.5 < c.clampKeepoutY).length
+      : 0;
     $("mirrorNote").textContent =
-      mInfo.mx || mInfo.my
+      clampAfterM > 0
+        ? `PERICOLO PINZA: con ${mInfo.label}, ${clampAfterM} fori scendono sotto Y=${c.clampKeepoutY} mm in macchina!`
+        : mInfo.mx || mInfo.my
         ? `ATTIVO: ${mInfo.label}. La preview resta dritta; i file .XXL/.PGM vengono scritti specchiati per la Cyflex F900.`
         : "La preview resta sempre dritta come la foto. Se sul legno esce specchiato, seleziona l'asse giusto qui (si salva automaticamente).";
+    $("mirrorNote").classList.toggle("warn", clampAfterM > 0);
+    if (c.holeDepthMode === "through" && maxUL > 0 && Number(c.dz) + 0.5 > minUL) {
+      updateThroughWarning();
+    }
   }
 
   function updateThroughWarning() {
     const isThrough = state.cfg.holeDepthMode === "through";
-    const hasFlat = getEnabledTools().some((t) => t.tip === "P");
-    $("throughWarn").style.display = isThrough && hasFlat ? "block" : "none";
+    const enabled = getEnabledTools();
+    const hasFlat = enabled.some((t) => t.tip === "P");
+    const shortTools = enabled.filter((t) => t.usefulLen < Number(state.cfg.dz) + 0.5);
+    const warnEl = $("throughWarn");
+    if (!isThrough || (!hasFlat && !shortTools.length)) {
+      warnEl.style.display = "none";
+      return;
+    }
+    const msgs = [];
+    if (hasFlat) msgs.push('In <code>def.tlg</code> solo la <strong>Ø10 è a lancia (N="L")</strong>. Usare Ø4.5/Ø6/Ø8/Ø14 (piatte <code>N="P"</code>) passanti può scheggiare il retro!');
+    if (shortTools.length) msgs.push(`<strong>ATTENZIONE SPESSORE:</strong> con DZ=${state.cfg.dz} mm, ${shortTools.map((t) => `Ø${t.d} (UL=${t.usefulLen})`).join(", ")} NON attraversano il pannello!`);
+    warnEl.innerHTML = msgs.join("<br>");
+    warnEl.style.display = "block";
   }
 
   function formatTime(sec) {
@@ -319,14 +347,20 @@
       });
     $("stBreakdown").textContent = bParts.length ? bParts.join(" ") : "-";
 
+    const mInfo = M.mirrorModeFlags(state.cfg.exportMirrorMode || "norm");
+    const clampAfterMirror = mInfo.my
+      ? state.holes.filter((h) => (state.cfg.dy - h.y) - h.d * 0.5 < state.cfg.clampKeepoutY).length
+      : 0;
     const badge = $("riskBadge");
-    if (a.riskLevel === "danger") {
+    if (a.riskLevel === "danger" || clampAfterMirror > 0) {
       badge.className = "risk-badge danger";
       badge.textContent =
         state.cfg.dy > 923
           ? "LIMITE Y>923!"
           : a.overlapCount > 0
           ? `SOVRAPPOSIZIONI (${a.overlapCount})`
+          : clampAfterMirror > 0
+          ? `PINZA SPECCHIATA (${clampAfterMirror})`
           : `ZONA PINZA (${a.clampViolations})`;
     } else if (a.riskLevel === "warn") {
       badge.className = "risk-badge warn";
@@ -342,8 +376,9 @@
     }
 
     $("btnExportPgm").disabled =
-      a.holeCount === 0 || a.overlapCount > 0 || state.cfg.dy > 923 || a.clampViolations > 0;
+      a.holeCount === 0 || a.overlapCount > 0 || state.cfg.dy > 923 || a.clampViolations > 0 || clampAfterMirror > 0;
     state.lastMetrics = R.draw($("mainCanvas"), state);
+    updateLabels();
   }
 
   function redrawOnly() {
