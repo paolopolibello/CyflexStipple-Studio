@@ -432,6 +432,7 @@ def split_and_compile(
     dy: float,
     dz: float,
     add_push_off: bool,
+    mirror_label: str = "Normale (X, Y)",
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Genera file .XXL e li compila in .PGM garantendo ogni singolo .PGM < MAX_PGM_BYTES (64KB limit)."""
     header = make_header(dx, dy, dz)
@@ -453,6 +454,7 @@ def split_and_compile(
         pgm_path = job_dir / f"{base_name}.pgm"
         comments = [
             f"; CyflexStipple Studio - SCM Cyflex F900 ({label})",
+            f"; Orientamento export: {mirror_label}",
             f"; Fori in questa parte: {len(items)} | DX={dx:.2f} DY={dy:.2f} DZ={dz:.2f} mm",
         ]
         ok, pgm_size, err = compile_chunk(items, xxl_path, pgm_path, header, comments, add_push_off)
@@ -512,6 +514,8 @@ def build_report_text(
         f"Pannello: DX={dx:.2f} mm x DY={dy:.2f} mm x DZ={dz:.2f} mm",
         f"Sorgente tabella utensili: {machine['source']} ({DEF_TLG_PATH if machine['defTlgFound'] else 'snapshot'})",
         f"Materiale: {meta.get('materialName', '-')}",
+        f"Orientamento export: {meta.get('mirrorLabel', 'Normale (X, Y)')}",
+        f"Tipo foratura: {meta.get('holeDepthMode', '-')}",
         f"Modalita' artistica: {meta.get('artMode', '-')}",
         f"Fori totali: {len(holes)}",
         f"Ponte minimo reale: {validation['minBridgeMm']} mm",
@@ -651,7 +655,14 @@ class StippleHandler(SimpleHTTPRequestHandler):
             groups = [("", holes)]
 
         outputs, compile_errors = split_and_compile(
-            groups, job_dir, stem, dx, dy, dz, add_push_off and dx > 1500.0
+            groups,
+            job_dir,
+            stem,
+            dx,
+            dy,
+            dz,
+            add_push_off and dx > 1500.0,
+            str(meta.get("mirrorLabel", "Normale (X, Y)")),
         )
 
         # Salva anche anteprima SVG 1:1 e report di produzione

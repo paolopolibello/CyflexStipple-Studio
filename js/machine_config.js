@@ -145,16 +145,35 @@ window.CyflexMachine = (function () {
     return `H DX=${Number(dx).toFixed(2)} DY=${Number(dy).toFixed(2)} DZ=${Number(dz).toFixed(2)} -B C=0 V70 T=1073741824 R=1 *MM /"def.tlg"`;
   }
 
+  function mirrorModeFlags(mode) {
+    if (mode === "mirror_x") return { mx: true, my: false, label: "Specchia X (DX-X)" };
+    if (mode === "mirror_y") return { mx: false, my: true, label: "Specchia Y (DY-Y)" };
+    if (mode === "mirror_xy") return { mx: true, my: true, label: "Specchia X+Y (180°, -B)" };
+    return { mx: false, my: false, label: "Normale (X, Y)" };
+  }
+
+  function transformHolesForExport(holes, dx, dy, mode = "norm") {
+    const { mx, my } = mirrorModeFlags(mode);
+    if (!mx && !my) return holes.map((h) => ({ ...h }));
+    return holes.map((h) => ({
+      ...h,
+      x: Number((mx ? dx - h.x : h.x).toFixed(2)),
+      y: Number((my ? dy - h.y : h.y).toFixed(2)),
+    }));
+  }
+
   function formatXBO(h) {
     const dStr = fmtNum(h.d, 1);
     const tip = String(h.tip || "P").toUpperCase();
     return `XBO X=${Number(h.x).toFixed(2)} Y=${Number(h.y).toFixed(2)} Z=${Number(h.z).toFixed(2)} D=${dStr} R=1# x=0 y=0 N="${tip}" F=1 K=0 P=0`;
   }
 
-  function buildXxlPreview(holes, dx, dy, dz, addPushOff, maxLines = 180) {
+  function buildXxlPreview(holes, dx, dy, dz, addPushOff, maxLines = 180, mirrorMode = "norm") {
+    const mInfo = mirrorModeFlags(mirrorMode);
     const lines = [
       makeHeader(dx, dy, dz),
       `; CyflexStipple Studio - Anteprima codice reale SCM Cyflex F900`,
+      `; Orientamento export: ${mInfo.label}`,
       `; Fori totali: ${holes.length} (suddivisione auto <= 380 fori per .PGM < 58 KB)`,
     ];
     if (addPushOff && dx > 1500) {
@@ -170,10 +189,12 @@ window.CyflexMachine = (function () {
     return lines.join("\r\n") + "\r\n";
   }
 
-  function buildFullXxlSingle(holes, dx, dy, dz, addPushOff) {
+  function buildFullXxlSingle(holes, dx, dy, dz, addPushOff, mirrorMode = "norm") {
+    const mInfo = mirrorModeFlags(mirrorMode);
     const lines = [
       makeHeader(dx, dy, dz),
       `; CyflexStipple Studio - SCM Cyflex F900 (completo)`,
+      `; Orientamento export: ${mInfo.label}`,
       `; Fori totali: ${holes.length} | DX=${dx.toFixed(2)} DY=${dy.toFixed(2)} DZ=${dz.toFixed(2)} mm`,
     ];
     if (addPushOff && dx > 1500) {
@@ -235,6 +256,8 @@ window.CyflexMachine = (function () {
     MATERIALS,
     fmtNum,
     makeHeader,
+    mirrorModeFlags,
+    transformHolesForExport,
     formatXBO,
     buildXxlPreview,
     buildFullXxlSingle,

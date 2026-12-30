@@ -445,6 +445,23 @@ window.StippleRenderer = (function () {
         }
         ctx.restore();
       }
+
+      // Subtle panel center crosshairs (X=DX/2, Y=safe center) so horizontal/vertical centering is unmistakable
+      const cxP = machineToCanvas(dx * 0.5, 0, dy, m).x;
+      const boxY0 = Math.max(frame, clampY);
+      const safeCy = boxY0 + (dy - frame - boxY0) * 0.5;
+      const cySafeP = machineToCanvas(0, safeCy, dy, m).y;
+      ctx.save();
+      ctx.strokeStyle = view === "contrast" ? "rgba(14,116,144,0.32)" : "rgba(56,189,248,0.28)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(cxP, m.padT);
+      ctx.lineTo(cxP, m.padT + m.bh);
+      ctx.moveTo(m.padL, cySafeP);
+      ctx.lineTo(m.padL + m.bw, cySafeP);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 9. Structural warnings overlay (violating bridges, perforation lines, tightest-bridge caliper)
@@ -519,7 +536,7 @@ window.StippleRenderer = (function () {
       }
     }
 
-    // 10. Interactive ghost hole cursor in Add mode
+    // 10. Interactive ghost hole cursor in Add mode OR live caliper in Move mode
     if (state.interactMode === "add" && state.ghost) {
       const g = state.ghost;
       const p = machineToCanvas(g.x, g.y, dy, m);
@@ -536,9 +553,45 @@ window.StippleRenderer = (function () {
       ctx.restore();
     }
 
+    if (state.moveInfo && state.selectedHoleIdx >= 0 && state.selectedHoleIdx < holes.length) {
+      const mi = state.moveInfo;
+      const h = holes[state.selectedHoleIdx];
+      const p = machineToCanvas(h.x, h.y, dy, m);
+      const r = Math.max(2, h.d * 0.5 * m.scale);
+      const col = mi.status === "bad" ? "#ef4444" : mi.status === "warn" ? "#f59e0b" : "#22c55e";
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r + 4, 0, Math.PI * 2);
+      ctx.stroke();
+      if (mi.nearIdx >= 0 && mi.nearIdx < holes.length) {
+        const nb = holes[mi.nearIdx];
+        const pb = machineToCanvas(nb.x, nb.y, dy, m);
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const lx = (p.x + pb.x) * 0.5;
+        const ly = (p.y + pb.y) * 0.5;
+        const txt = `ponte ${mi.bridge.toFixed(2)} mm`;
+        ctx.font = "700 12px Consolas, monospace";
+        const tw = ctx.measureText(txt).width + 12;
+        ctx.fillStyle = "rgba(10,14,20,0.92)";
+        ctx.fillRect(lx - tw * 0.5, ly - 24, tw, 20);
+        ctx.strokeRect(lx - tw * 0.5, ly - 24, tw, 20);
+        ctx.fillStyle = col;
+        ctx.fillText(txt, lx - tw * 0.5 + 6, ly - 10);
+      }
+      ctx.restore();
+    }
+
     ctx.restore(); // end board clip
 
-    // 11. Panel border + Battuta -B origin badge (X=0, Y=0)
+    // 11. Panel border + Battuta -B origin badge (X=0, Y=0) + active mirror export indicator
     ctx.strokeStyle = dy > 923 ? "#ef4444" : view === "contrast" ? "#0f172a" : "#64748b";
     ctx.lineWidth = dy > 923 ? 3 : 1.8;
     ctx.strokeRect(m.padL, m.padT, m.bw, m.bh);
@@ -551,7 +604,18 @@ window.StippleRenderer = (function () {
     ctx.arc(orig.x, orig.y, 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.font = "700 12px Consolas, monospace";
-    ctx.fillText("0,0 (-B)", orig.x + 8, orig.y + 18);
+    ctx.fillText("0,0", orig.x + 8, orig.y + 18);
+    // Active export orientation pill on canvas top-left
+    const mInfo = window.CyflexMachine.mirrorModeFlags(cfg.exportMirrorMode || "norm");
+    if (mInfo.mx || mInfo.my) {
+      const badgeTxt = `EXPORT XXL: ${mInfo.label}`;
+      ctx.font = "700 12px Consolas, monospace";
+      const bw2 = ctx.measureText(badgeTxt).width + 16;
+      ctx.fillStyle = "rgba(14,116,144,0.9)";
+      ctx.fillRect(m.padL + 8, m.padT + 8, bw2, 22);
+      ctx.fillStyle = "#e0f2fe";
+      ctx.fillText(badgeTxt, m.padL + 16, m.padT + 23);
+    }
     ctx.restore();
 
     // 12. Physical Rulers (mm or cm)

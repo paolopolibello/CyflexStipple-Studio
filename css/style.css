@@ -431,8 +431,49 @@ input[type="range"] {
   cursor: crosshair;
 }
 
+#mainCanvas.mode-move {
+  cursor: move;
+}
+
 #mainCanvas.dragging {
   cursor: grabbing;
+}
+
+.hole-inspector {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-family: Consolas, monospace;
+  color: #f8fafc;
+}
+
+.hole-inspector.show {
+  display: flex;
+}
+
+.hole-inspector select {
+  width: auto;
+  padding: 3px 6px;
+}
+
+.hole-inspector input[type="number"] {
+  width: 58px;
+  padding: 3px 5px;
+}
+
+.hole-inspector label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
 }
 
 .progress-chip {

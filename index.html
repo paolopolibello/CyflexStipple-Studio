@@ -97,10 +97,14 @@
           </div>
           <div class="field-row-2">
             <label class="check-row"><input id="imgInvert" type="checkbox" /> Inverti (fora le luci)</label>
-            <label class="check-row"><input id="imgMirrorX" type="checkbox" /> Specchia X</label>
+            <label class="check-row"><input id="imgMirrorX" type="checkbox" /> Specchia foto X</label>
           </div>
-          <div class="field-row-2">
-            <button id="btnCenterPhoto" class="btn sm" type="button">Centra Foto</button>
+          <div class="field-row">
+            <button id="btnCenterX" class="btn sm" type="button" title="Centra orizzontalmente (X=0)">Centra X</button>
+            <button id="btnCenterY" class="btn sm" type="button" title="Centra verticalmente (Y=0)">Centra Y</button>
+            <button id="btnCenterPhoto" class="btn sm" type="button" title="Reset posizione, zoom e rotazione">Reset</button>
+          </div>
+          <div class="field">
             <select id="imgFit">
               <option value="contain">Adatta intera</option>
               <option value="cover">Riempi pannello</option>
@@ -145,6 +149,18 @@
               <label>Nome lavoro</label>
               <input id="jobName" type="text" value="quadro_ritratto" />
             </div>
+          </div>
+          <div class="field">
+            <label>Orientamento Export Cyflex (anti-specchio)</label>
+            <select id="exportMirrorMode">
+              <option value="norm">Normale (X=X, Y=Y)</option>
+              <option value="mirror_x">Specchia X in export (SX ↔ DX: DX − X)</option>
+              <option value="mirror_y">Specchia Y in export (Alto ↔ Basso: DY − Y)</option>
+              <option value="mirror_xy">Specchia X + Y in export (180° / FIELDS.CFG -B)</option>
+            </select>
+          </div>
+          <div id="mirrorNote" class="note">
+            La preview resta sempre dritta come la foto. Se sul legno esce specchiato, seleziona l'asse giusto qui (si salva automaticamente).
           </div>
         </div>
       </details>
@@ -210,6 +226,15 @@
             <div class="field">
               <label>Modulazione profondità su ombre <span id="lblDepthMod" class="val">65%</span></label>
               <input id="depthModPct" type="range" min="0" max="100" step="5" value="65" />
+            </div>
+          </div>
+          <div id="throughControls" style="display:none; flex-direction:column; gap:6px;">
+            <div class="field">
+              <label>Oltrepassa pannello (+Extra Z) <span id="lblThroughExtra" class="val">+5.0 mm (Z=23.0)</span></label>
+              <input id="throughExtraZMm" type="range" min="0" max="12" step="0.5" value="5" />
+            </div>
+            <div class="note">
+              Le punte a lancia hanno punta conica di ~4–6 mm: usa almeno <strong>+5..+8 mm</strong> per uscire pulite sul retro (limitato automaticamente alla lunghezza utile <code>UL</code> della punta). Assicurati che dietro al pannello ci sia spazio libero (no urti su rulli/pianetti!).
             </div>
           </div>
           <div id="throughWarn" class="note warn" style="display:none;">
@@ -359,6 +384,7 @@
 
         <div class="toolbar-group" id="interactButtons">
           <button class="btn sm active" data-tool="panPhoto" type="button" title="Trascina per spostare la foto, rotella per zoom">Sposta Foto</button>
+          <button class="btn sm" data-tool="move" type="button" title="Trascina i singoli fori, cambia Ø/Z o elimina">✥ Sposta Foro</button>
           <button class="btn sm" data-tool="add" type="button" title="Click sul pannello per aggiungere un foro reale">＋ Foro</button>
           <button class="btn sm" data-tool="erase" type="button" title="Click o trascina per togliere fori">－ Gomma</button>
           <button class="btn sm" id="btnUndo" type="button" title="Annulla ultima modifica manuale">↺</button>
@@ -369,6 +395,18 @@
       <div class="canvas-wrap">
         <canvas id="mainCanvas"></canvas>
         <div id="progressChip" class="progress-chip">Rilassamento 0/6…</div>
+        <div id="holeInspector" class="hole-inspector">
+          <span id="hiLabel">Foro #1</span>
+          <select id="hiDia">
+            <option value="4.5">Ø4.5 P</option>
+            <option value="6">Ø6 P</option>
+            <option value="8">Ø8 P</option>
+            <option value="10">Ø10 L</option>
+            <option value="14">Ø14 P</option>
+          </select>
+          <label>Z <input id="hiZ" type="number" step="0.5" min="1" max="40" /></label>
+          <button id="hiDel" class="btn sm" type="button" title="Elimina foro selezionato">Elimina</button>
+        </div>
       </div>
 
       <div class="stats-bar">

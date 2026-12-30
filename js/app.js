@@ -32,6 +32,7 @@
     undoStack: [],
     hoveredHoleIdx: -1,
     selectedHoleIdx: -1,
+    moveInfo: null,
     ghost: null,
     lastMetrics: null,
     rafRelaxId: 0,
@@ -42,6 +43,14 @@
     cfg: readCfgDefaults(),
   };
 
+  function loadSavedMirrorMode() {
+    try {
+      const v = localStorage.getItem("cyflex_stipple_mirror");
+      if (v === "norm" || v === "mirror_x" || v === "mirror_y" || v === "mirror_xy") return v;
+    } catch {}
+    return "norm";
+  }
+
   function readCfgDefaults() {
     return {
       dx: 600,
@@ -50,6 +59,7 @@
       materialId: "betulla",
       grainDir: "x",
       jobName: "quadro_ritratto",
+      exportMirrorMode: loadSavedMirrorMode(),
       imgFit: "contain",
       imgScalePct: 100,
       imgOffsetX: 0,
@@ -67,6 +77,7 @@
       diaBias: 0,
       diaDitherPct: 32,
       holeDepthMode: "blind",
+      throughExtraZMm: 5.0,
       minBackWallMm: 4.0,
       blindDepthMm: 12.0,
       blindMinDepthMm: 4.0,
@@ -166,6 +177,13 @@
     $("materialId").value = c.materialId;
     $("grainDir").value = c.grainDir;
     $("jobName").value = c.jobName;
+    $("exportMirrorMode").value = c.exportMirrorMode || "norm";
+    const maxOx = Math.max(400, Math.round(c.dx * 0.65));
+    const maxOy = Math.max(400, Math.round(c.dy * 0.65));
+    $("imgOffsetX").min = -maxOx;
+    $("imgOffsetX").max = maxOx;
+    $("imgOffsetY").min = -maxOy;
+    $("imgOffsetY").max = maxOy;
     $("imgFit").value = c.imgFit;
     $("imgScalePct").value = c.imgScalePct;
     $("imgOffsetX").value = c.imgOffsetX;
@@ -183,6 +201,7 @@
     $("diaBias").value = c.diaBias;
     $("diaDitherPct").value = c.diaDitherPct;
     $("holeDepthMode").value = c.holeDepthMode;
+    $("throughExtraZMm").value = c.throughExtraZMm;
     $("minBackWallMm").value = c.minBackWallMm;
     $("blindDepthMm").value = c.blindDepthMm;
     $("blindMinDepthMm").value = c.blindMinDepthMm;
@@ -242,10 +261,21 @@
     $("lblMaxPorosity").textContent = `${c.maxSafePorosityPct}%`;
     $("lblLight").textContent = `${c.lightAngleDeg}°`;
     $("lblOverlay").textContent = `${state.photoOverlayPct}%`;
+    const extraZ = Number(c.throughExtraZMm);
+    const totalZ = (Number(c.dz) + (Number.isFinite(extraZ) ? extraZ : 5)).toFixed(1);
+    const minUL = getEnabledTools().reduce((m, t) => Math.min(m, t.usefulLen), 99);
+    const capped = Number(totalZ) > minUL ? ` (cap UL ${minUL})` : "";
+    $("lblThroughExtra").textContent = `+${(Number.isFinite(extraZ) ? extraZ : 5).toFixed(1)} mm (Z=${totalZ}${capped})`;
+    $("throughControls").style.display = c.holeDepthMode === "through" ? "flex" : "none";
     $("blindControls").style.display = c.holeDepthMode === "blind" ? "flex" : "none";
     $("blindControls").style.flexDirection = "column";
     $("blindControls").style.gap = "8px";
     $("flowFieldWrap").style.opacity = c.artMode === "flow" ? "1" : "0.45";
+    const mInfo = M.mirrorModeFlags(c.exportMirrorMode || "norm");
+    $("mirrorNote").textContent =
+      mInfo.mx || mInfo.my
+        ? `ATTIVO: ${mInfo.label}. La preview resta dritta; i file .XXL/.PGM vengono scritti specchiati per la Cyflex F900.`
+        : "La preview resta sempre dritta come la foto. Se sul legno esce specchiato, seleziona l'asse giusto qui (si salva automaticamente).";
   }
 
   function updateThroughWarning() {
@@ -496,22 +526,40 @@
     $("modal").classList.remove("open");
   }
 
-  function buildOfflinePackageAndDownload(ordered, svg) {
+  function updateHoleInspector() {
+    const box = $("holeInspector");
+    if (state.interactMode !== "move" || state.selectedHoleIdx < 0 || state.selectedHoleIdx >= state.holes.length) {
+      box.classList.remove("show");
+      return;
+    }
+    const h = state.holes[state.selectedHoleIdx];
+    $("hiLabel").textContent = `#${state.selectedHoleIdx + 1} (${h.x.toFixed(1)}, ${h.y.toFixed(1)})`;
+    $("hiDia").value = String(h.d);
+    $("hiZ").value = h.z;
+    box.classList.add("show");
+  }
+
+  function buildOfflinePackageAndDownload(exported, svg) {
+    const mInfo = M.mirrorModeFlags(state.cfg.exportMirrorMode || "norm");
     const stem = (state.cfg.jobName || "quadro_cyflex").replace(/[^A-Za-z0-9_\-]/g, "_").slice(0, 48) || "quadro_cyflex";
-    const parts = window.ZipExport.splitHoles(ordered, stem, state.cfg.splitMode, 380);
+    const parts = window.ZipExport.splitHoles(exported, stem, state.cfg.splitMode, 380);
     const entries = [];
     const byTool = {};
-    for (const h of ordered) {
+    for (const h of exported) {
       const k = `D=${M.fmtNum(h.d, 1)} N="${h.tip}"`;
       byTool[k] = (byTool[k] || 0) + 1;
     }
 
     for (const p of parts) {
-      const xxlText = M.buildFullXxlSingle(p.holes, state.cfg.dx, state.cfg.dy, state.cfg.dz, state.cfg.addPushOff);
+      const xxlText = M.buildFullXxlSingle(p.holes, state.cfg.dx, state.cfg.dy, state.cfg.dz, state.cfg.addPushOff, state.cfg.exportMirrorMode);
       entries.push({ name: p.filename, content: xxlText });
     }
     if (svg) entries.push({ name: `${stem}_scala1a1.svg`, content: svg });
     entries.push({ name: "COMPILA_TUTTI_IN_PGM.bat", content: window.ZipExport.buildCompileBat() });
+
+    const clampAfterMirror = exported.filter((h) => state.cfg.clampKeepoutY > 0 && h.y - h.d * 0.5 < state.cfg.clampKeepoutY - 0.05).length;
+    const zMin = exported.reduce((m, h) => Math.min(m, h.z), Infinity);
+    const zMax = exported.reduce((m, h) => Math.max(m, h.z), 0);
 
     const repLines = [
       "=============================================================",
@@ -519,11 +567,14 @@
       "=============================================================",
       `Lavoro: ${stem}`,
       `Pannello: DX=${state.cfg.dx.toFixed(2)} x DY=${state.cfg.dy.toFixed(2)} x DZ=${state.cfg.dz.toFixed(2)} mm`,
+      `Orientamento export: ${mInfo.label}`,
+      `Profondita' Z: ${Number.isFinite(zMin) ? zMin.toFixed(1) : "-"} .. ${zMax.toFixed(1)} mm (${state.cfg.holeDepthMode})`,
       `Materiale: ${M.MATERIALS[state.cfg.materialId]?.label || state.cfg.materialId}`,
       `Modalita': ${state.cfg.artMode}`,
-      `Fori totali: ${ordered.length}`,
+      `Fori totali: ${exported.length}`,
       `Ponte minimo reale: ${state.analysis?.minBridgeMm !== null ? state.analysis.minBridgeMm.toFixed(2) : "-"} mm`,
       `Parti .XXL (max 380 fori/parte => .PGM < 58 KB): ${parts.length}`,
+      ...(clampAfterMirror > 0 ? [`[ATTENZIONE] Dopo specchio Y, ${clampAfterMirror} fori entrano in zona pinza Y < ${state.cfg.clampKeepoutY} mm!`] : []),
       "",
       "--- CONTEGGIO PER PUNTA REALE (def.tlg) ---",
       ...Object.keys(byTool).sort().map((k) => `  ${k}: ${byTool[k]} fori`),
@@ -553,10 +604,14 @@
           `<tr><td>${p.filename}</td><td>${p.holes.length}</td><td style="color:#86efac">&lt;58 KB (.PGM)</td></tr>`
       )
       .join("");
+    const mirrorWarn = clampAfterMirror > 0
+      ? `<div style="color:#fca5a5;margin-top:8px;"><strong>ATTENZIONE PINZA:</strong> dopo lo specchio Y, ${clampAfterMirror} fori scendono sotto Y=${state.cfg.clampKeepoutY} mm!</div>`
+      : "";
     openModal(
       `Pacchetto .ZIP scaricato (${parts.length} file .XXL pronti)`,
-      `<div>Stai usando la versione <strong>Web / GitHub Pages</strong> (senza server Python locale).<br>Ho creato e scaricato <strong>${stem}_cyflex_xxl.zip</strong> con tutti i file già divisi sotto il limite Xilog (&le;380 fori per file):</div>
+      `<div>Stai usando la versione <strong>Web / GitHub Pages</strong> (senza server Python locale).<br>Orientamento export: <strong>${mInfo.label}</strong> • Z: <strong>${Number.isFinite(zMin) ? zMin.toFixed(1) : "-"}..${zMax.toFixed(1)} mm</strong><br>Ho scaricato <strong>${stem}_cyflex_xxl.zip</strong> con file già divisi (&le;380 fori/file):</div>
 <table class="export-table"><thead><tr><th>File incluso</th><th>Fori</th><th>Stima .PGM</th></tr></thead><tbody>${rows}</tbody></table>
+${mirrorWarn}
 <div style="margin-top:10px;line-height:1.5;">
 <strong>Come ottenere i .PGM sul PC della Cyflex (anche XP):</strong><br>
 1. Estrai lo ZIP sul PC con Xilog Plus.<br>
@@ -565,7 +620,7 @@
 </div>`,
       true
     );
-    setStatus(`Scaricato ${stem}_cyflex_xxl.zip (${parts.length} file .XXL + COMPILA_TUTTI_IN_PGM.bat).`);
+    setStatus(`Scaricato ${stem}_cyflex_xxl.zip (${parts.length} file .XXL • ${mInfo.label}).`);
   }
 
   async function exportPgm() {
@@ -575,6 +630,8 @@
     btn.disabled = true;
 
     const ordered = E.optimizeDrillOrder(state.holes, state.cfg.drillOrder);
+    const mInfo = M.mirrorModeFlags(state.cfg.exportMirrorMode || "norm");
+    const exported = M.transformHolesForExport(ordered, state.cfg.dx, state.cfg.dy, state.cfg.exportMirrorMode);
     const svg = M.buildSvg1to1(ordered, state.cfg.dx, state.cfg.dy, state.cfg.dz, {
       materialId: state.cfg.materialId,
       frameMarginMm: state.cfg.frameMarginMm,
@@ -582,7 +639,7 @@
     });
 
     if (!state.serverAvailable) {
-      buildOfflinePackageAndDownload(ordered, svg);
+      buildOfflinePackageAndDownload(exported, svg);
       btn.textContent = defaultBtnText;
       refreshStatsAndDraw();
       return;
@@ -595,7 +652,7 @@
         dx: state.cfg.dx,
         dy: state.cfg.dy,
         dz: state.cfg.dz,
-        holes: ordered,
+        holes: exported,
         splitMode: state.cfg.splitMode,
         addPushOff: state.cfg.addPushOff,
         minBridgeMm: state.cfg.minBridgeMm,
@@ -606,6 +663,8 @@
         meta: {
           materialName: M.MATERIALS[state.cfg.materialId]?.label || state.cfg.materialId,
           artMode: state.cfg.artMode,
+          mirrorLabel: mInfo.label,
+          holeDepthMode: state.cfg.holeDepthMode,
           minBridgeMm: state.cfg.minBridgeMm,
           maxPorosityPct: state.analysis?.maxVolRemovedPct?.toFixed(1),
           residualVolPct: state.analysis?.residualVolPct?.toFixed(1),
@@ -621,7 +680,7 @@
       const ct = res.headers.get("content-type") || "";
       if (!ct.includes("application/json")) {
         state.serverAvailable = false;
-        buildOfflinePackageAndDownload(ordered, svg);
+        buildOfflinePackageAndDownload(exported, svg);
         return;
       }
       const data = await res.json();
@@ -665,7 +724,7 @@ ${warns}`;
       setStatus(`Esportati ${data.pgmCount} file .PGM in ${data.jobDir}`);
     } catch {
       state.serverAvailable = false;
-      buildOfflinePackageAndDownload(ordered, svg);
+      buildOfflinePackageAndDownload(exported, svg);
     } finally {
       btn.textContent = state.serverAvailable ? "Esporta .PGM + .XXL" : "Scarica Pacchetto .XXL (.ZIP)";
       refreshStatsAndDraw();
@@ -685,7 +744,7 @@ ${warns}`;
     const regenOnInput = [
       "imgScalePct", "imgOffsetX", "imgOffsetY", "imgContrast", "imgBrightness",
       "toneGamma", "threshold", "edgeBoost", "imgRotateDeg",
-      "diaBias", "diaDitherPct", "minBackWallMm", "blindDepthMm", "blindMinDepthMm",
+      "diaBias", "diaDitherPct", "throughExtraZMm", "minBackWallMm", "blindDepthMm", "blindMinDepthMm",
       "depthModPct", "targetHoles", "spacingScale", "densityCurve", "flowStrength",
       "relaxIters", "minBridgeMm", "grainFactor", "frameMarginMm", "clampKeepoutY",
       "maxSafePorosityPct", "seed",
@@ -733,6 +792,14 @@ ${warns}`;
       }
       syncInputsFromCfg();
       scheduleRegen(true);
+    });
+
+    $("exportMirrorMode").addEventListener("change", () => {
+      state.cfg.exportMirrorMode = $("exportMirrorMode").value;
+      try { localStorage.setItem("cyflex_stipple_mirror", state.cfg.exportMirrorMode); } catch {}
+      updateLabels();
+      redrawOnly();
+      setStatus(`Orientamento export impostato: ${M.mirrorModeFlags(state.cfg.exportMirrorMode).label}`);
     });
 
     ["grainDir", "imgFit", "toolMapping", "singleDia", "artMode", "drillOrder", "splitMode"].forEach((id) => {
@@ -804,6 +871,20 @@ ${warns}`;
       $("seed").value = state.cfg.seed;
       scheduleRegen(true);
     };
+    $("btnCenterX").onclick = () => {
+      state.cfg.imgOffsetX = 0;
+      syncInputsFromCfg();
+      scheduleRegen(true);
+      setStatus(`Foto centrata in orizzontale (X = ${(state.cfg.dx * 0.5).toFixed(1)} mm).`);
+    };
+    $("btnCenterY").onclick = () => {
+      state.cfg.imgOffsetY = 0;
+      syncInputsFromCfg();
+      scheduleRegen(true);
+      const y0 = Math.max(state.cfg.frameMarginMm, state.cfg.clampKeepoutY);
+      const cy = y0 + (state.cfg.dy - state.cfg.frameMarginMm - y0) * 0.5;
+      setStatus(`Foto centrata in verticale nell'area utile (Y = ${cy.toFixed(1)} mm).`);
+    };
     $("btnCenterPhoto").onclick = () => {
       state.cfg.imgOffsetX = 0;
       state.cfg.imgOffsetY = 0;
@@ -811,6 +892,7 @@ ${warns}`;
       state.cfg.imgRotateDeg = 0;
       syncInputsFromCfg();
       scheduleRegen(true);
+      setStatus("Foto centrata e reimpostata (X=0, Y=0, 100%, 0°).");
     };
 
     // Demo buttons
@@ -843,17 +925,58 @@ ${warns}`;
       btn.onclick = () => {
         state.interactMode = btn.dataset.tool;
         state.ghost = null;
+        state.moveInfo = null;
         document.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("active", b === btn));
         const cv = $("mainCanvas");
         cv.className = `mode-${state.interactMode}`;
+        updateHoleInspector();
         redrawOnly();
       };
     });
 
+    // Floating single-hole inspector controls (in "Sposta Foro" mode)
+    $("hiDia").addEventListener("change", () => {
+      if (state.selectedHoleIdx < 0 || state.selectedHoleIdx >= state.holes.length) return;
+      const d = Number($("hiDia").value);
+      const tool = state.machine.verticalTools.find((t) => Math.abs(t.d - d) < 0.05);
+      if (!tool) return;
+      pushUndo();
+      const h = state.holes[state.selectedHoleIdx];
+      h.d = tool.d;
+      h.tip = tool.tip;
+      h.z = Math.min(h.z, tool.usefulLen);
+      refreshStatsAndDraw();
+      updateHoleInspector();
+    });
+    $("hiZ").addEventListener("change", () => {
+      if (state.selectedHoleIdx < 0 || state.selectedHoleIdx >= state.holes.length) return;
+      const h = state.holes[state.selectedHoleIdx];
+      const tool = state.machine.verticalTools.find((t) => Math.abs(t.d - h.d) < 0.05);
+      const maxZ = tool ? tool.usefulLen : 30;
+      const z = E.clamp(Number($("hiZ").value) || h.z, 1, maxZ);
+      pushUndo();
+      h.z = Number(z.toFixed(2));
+      refreshStatsAndDraw();
+      updateHoleInspector();
+    });
+    $("hiDel").onclick = () => {
+      if (state.selectedHoleIdx < 0 || state.selectedHoleIdx >= state.holes.length) return;
+      pushUndo();
+      state.holes.splice(state.selectedHoleIdx, 1);
+      state.selectedHoleIdx = -1;
+      state.moveInfo = null;
+      refreshStatsAndDraw();
+      updateHoleInspector();
+      setStatus("Foro eliminato.");
+    };
+
     $("btnUndo").onclick = () => {
       if (!state.undoStack.length) return;
       state.holes = state.undoStack.pop();
+      state.selectedHoleIdx = -1;
+      state.moveInfo = null;
       refreshStatsAndDraw();
+      updateHoleInspector();
       setStatus("Modifica manuale annullata.");
     };
     $("btnAnimate").onclick = toggleAnim;
@@ -883,8 +1006,9 @@ ${warns}`;
     // Export & Preset buttons
     $("btnPreviewXxl").onclick = () => {
       const ordered = E.optimizeDrillOrder(state.holes, state.cfg.drillOrder);
-      const preview = M.buildXxlPreview(ordered, state.cfg.dx, state.cfg.dy, state.cfg.dz, state.cfg.addPushOff, 220);
-      openModal(`Anteprima .XXL (${ordered.length} fori → ${state.analysis.pgmParts} file .PGM)`, preview, false, preview);
+      const exported = M.transformHolesForExport(ordered, state.cfg.dx, state.cfg.dy, state.cfg.exportMirrorMode);
+      const preview = M.buildXxlPreview(exported, state.cfg.dx, state.cfg.dy, state.cfg.dz, state.cfg.addPushOff, 220, state.cfg.exportMirrorMode);
+      openModal(`Anteprima .XXL (${exported.length} fori • ${M.mirrorModeFlags(state.cfg.exportMirrorMode).label})`, preview, false, preview);
     };
     $("btnExportSvg").onclick = () => {
       const ordered = E.optimizeDrillOrder(state.holes, state.cfg.drillOrder);
@@ -980,12 +1104,42 @@ ${warns}`;
     return true;
   }
 
+  function computeMoveInfo(idx) {
+    if (idx < 0 || idx >= state.holes.length) return null;
+    const h = state.holes[idx];
+    const r = h.d * 0.5;
+    let nearIdx = -1;
+    let minBr = Infinity;
+    let reqForNear = state.cfg.minBridgeMm;
+    for (let i = 0; i < state.holes.length; i++) {
+      if (i === idx) continue;
+      const o = state.holes[i];
+      const br = Math.hypot(h.x - o.x, h.y - o.y) - (r + o.d * 0.5);
+      if (br < minBr) {
+        minBr = br;
+        nearIdx = i;
+        reqForNear = E.requiredBridge(h.x, h.y, o.x, o.y, state.cfg.minBridgeMm, state.cfg.grainDir, state.cfg.grainFactor);
+      }
+    }
+    const inClamp = state.cfg.clampKeepoutY > 0 && h.y - r < state.cfg.clampKeepoutY;
+    const inFrame =
+      h.x - r < state.cfg.frameMarginMm ||
+      h.x + r > state.cfg.dx - state.cfg.frameMarginMm ||
+      h.y - r < state.cfg.frameMarginMm ||
+      h.y + r > state.cfg.dy - state.cfg.frameMarginMm;
+    let status = "ok";
+    if (minBr <= 0 || inClamp) status = "bad";
+    else if (minBr < reqForNear - 0.05 || inFrame) status = "warn";
+    return { nearIdx, bridge: minBr, req: reqForNear, status, inClamp, inFrame };
+  }
+
   function bindCanvasInteractions() {
     const cv = $("mainCanvas");
     let dragging = false;
     let startPt = null;
     let startOffX = 0;
     let startOffY = 0;
+    let dragHoleIdx = -1;
 
     cv.addEventListener("pointerdown", (e) => {
       const pt = eventToMachine(e);
@@ -998,6 +1152,22 @@ ${warns}`;
         startOffX = state.cfg.imgOffsetX;
         startOffY = state.cfg.imgOffsetY;
         cv.classList.add("dragging");
+      } else if (state.interactMode === "move") {
+        const idx = findNearestHole(pt.x, pt.y, 18);
+        if (idx >= 0) {
+          pushUndo();
+          dragHoleIdx = idx;
+          state.selectedHoleIdx = idx;
+          state.moveInfo = computeMoveInfo(idx);
+          cv.classList.add("dragging");
+          updateHoleInspector();
+          redrawOnly();
+        } else {
+          state.selectedHoleIdx = -1;
+          state.moveInfo = null;
+          updateHoleInspector();
+          redrawOnly();
+        }
       } else if (state.interactMode === "add") {
         const d = Number(state.cfg.singleDia) || getEnabledTools()[0]?.d || 8;
         const tool = state.machine.verticalTools.find((t) => Math.abs(t.d - d) < 0.05) || getEnabledTools()[0];
@@ -1033,12 +1203,27 @@ ${warns}`;
       if (!pt) return;
 
       if (state.interactMode === "panPhoto" && dragging && startPt) {
-        state.cfg.imgOffsetX = Math.round(E.clamp(startOffX + (pt.x - startPt.x), -400, 400));
-        state.cfg.imgOffsetY = Math.round(E.clamp(startOffY + (pt.y - startPt.y), -400, 400));
+        const maxOx = Math.max(400, Math.round(state.cfg.dx * 0.65));
+        const maxOy = Math.max(400, Math.round(state.cfg.dy * 0.65));
+        state.cfg.imgOffsetX = Math.round(E.clamp(startOffX + (pt.x - startPt.x), -maxOx, maxOx));
+        state.cfg.imgOffsetY = Math.round(E.clamp(startOffY + (pt.y - startPt.y), -maxOy, maxOy));
         $("imgOffsetX").value = state.cfg.imgOffsetX;
         $("imgOffsetY").value = state.cfg.imgOffsetY;
         updateLabels();
         scheduleRegen(false);
+        return;
+      }
+
+      if (state.interactMode === "move" && dragging && dragHoleIdx >= 0 && dragHoleIdx < state.holes.length) {
+        const h = state.holes[dragHoleIdx];
+        const r = h.d * 0.5;
+        h.x = Number(E.clamp(pt.x, r + 1, state.cfg.dx - r - 1).toFixed(2));
+        h.y = Number(E.clamp(pt.y, r + 1, state.cfg.dy - r - 1).toFixed(2));
+        state.moveInfo = computeMoveInfo(dragHoleIdx);
+        updateHoleInspector();
+        const brTxt = Number.isFinite(state.moveInfo?.bridge) ? ` | ponte ${state.moveInfo.bridge.toFixed(2)} mm` : "";
+        setStatus(`Sposto foro #${dragHoleIdx + 1}: X=${h.x.toFixed(1)}, Y=${h.y.toFixed(1)} mm${brTxt}`);
+        redrawOnly();
         return;
       }
 
@@ -1072,6 +1257,12 @@ ${warns}`;
       if (dragging && state.interactMode === "panPhoto") {
         cv.classList.remove("dragging");
         scheduleRegen(true);
+      }
+      if (dragging && state.interactMode === "move" && dragHoleIdx >= 0) {
+        cv.classList.remove("dragging");
+        dragHoleIdx = -1;
+        refreshStatsAndDraw();
+        updateHoleInspector();
       }
       dragging = false;
       startPt = null;
