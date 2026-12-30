@@ -621,26 +621,102 @@
 
   function loadImageFile(file) {
     if (!file) return;
+    const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+
+    const finalizeLoaded = (sourceObj, labelInfo) => {
+      state.sourceImg = sourceObj;
+      state.activeDemo = null;
+      if ($("spiralControls")) $("spiralControls").style.display = "none";
+      if ($("btnSpiralPreset")) $("btnSpiralPreset").classList.remove("active");
+      document.querySelectorAll("[data-demo]").forEach((b) => b.classList.remove("active"));
+      const safeName = file.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_\-]/g, "_").slice(0, 32);
+      if (safeName) {
+        state.cfg.jobName = safeName;
+        $("jobName").value = safeName;
+      }
+      state.cfg.imgOffsetX = 0;
+      state.cfg.imgOffsetY = 0;
+      state.cfg.imgScalePct = 100;
+      syncInputsFromCfg();
+      runGeneration(true);
+      setStatus(labelInfo);
+    };
+
+    if (isSvg) {
+      const txtReader = new FileReader();
+      txtReader.onload = () => {
+        let svgText = String(txtReader.result || "");
+        // Determina aspect ratio da viewBox o width/height espliciti
+        let vbW = 1000, vbH = 1000;
+        const vbMatch = svgText.match(/viewBox\s*=\s*["']\s*[\d.\-]+\s+[\d.\-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
+        if (vbMatch) {
+          vbW = Math.max(1, parseFloat(vbMatch[1]));
+          vbH = Math.max(1, parseFloat(vbMatch[2]));
+        } else {
+          const wM = svgText.match(/\bwidth\s*=\s*["']([\d.]+)/i);
+          const hM = svgText.match(/\bheight\s*=\s*["']([\d.]+)/i);
+          if (wM && hM) {
+            vbW = Math.max(1, parseFloat(wM[1]));
+            vbH = Math.max(1, parseFloat(hM[1]));
+          }
+        }
+        const maxSide = 1200;
+        const sc = maxSide / Math.max(vbW, vbH);
+        const cw = Math.max(120, Math.round(vbW * sc));
+        const ch = Math.max(120, Math.round(vbH * sc));
+
+        const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          // 1) Disegna su canvas trasparente per rilevare se il logo e' scuro o chiaro
+          const probe = document.createElement("canvas");
+          probe.width = cw;
+          probe.height = ch;
+          const pctx = probe.getContext("2d");
+          pctx.drawImage(img, 0, 0, cw, ch);
+          const px = pctx.getImageData(0, 0, cw, ch).data;
+          let sumLum = 0, cnt = 0;
+          for (let i = 0; i < px.length; i += 16) {
+            if (px[i + 3] > 100) {
+              sumLum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+              cnt++;
+            }
+          }
+          const avgLum = cnt > 0 ? sumLum / cnt : 0;
+          const bgHex = avgLum >= 128 ? "#000000" : "#ffffff";
+
+          // 2) Composita su sfondo ad alto contrasto (evita loghi neri invisibili su trasparente!)
+          const out = document.createElement("canvas");
+          out.width = cw;
+          out.height = ch;
+          const octx = out.getContext("2d");
+          octx.fillStyle = bgHex;
+          octx.fillRect(0, 0, cw, ch);
+          octx.drawImage(img, 0, 0, cw, ch);
+          URL.revokeObjectURL(url);
+
+          // Se il logo e' chiaro su nero, attiva automaticamente "Fora Luci (LED)"
+          if (avgLum >= 128) state.cfg.imgInvert = true;
+          else state.cfg.imgInvert = false;
+
+          finalizeLoaded(out, `SVG caricato: ${file.name} (${cw}×${ch} px, sfondo auto ${bgHex === "#000000" ? "nero" : "bianco"}).`);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          setStatus(`Errore caricamento SVG: ${file.name}`);
+        };
+        img.src = url;
+      };
+      txtReader.readAsText(file);
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        state.sourceImg = img;
-        state.activeDemo = null;
-        if ($("spiralControls")) $("spiralControls").style.display = "none";
-        if ($("btnSpiralPreset")) $("btnSpiralPreset").classList.remove("active");
-        document.querySelectorAll("[data-demo]").forEach((b) => b.classList.remove("active"));
-        const safeName = file.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_\-]/g, "_").slice(0, 32);
-        if (safeName) {
-          state.cfg.jobName = safeName;
-          $("jobName").value = safeName;
-        }
-        state.cfg.imgOffsetX = 0;
-        state.cfg.imgOffsetY = 0;
-        state.cfg.imgScalePct = 100;
-        syncInputsFromCfg();
-        runGeneration(true);
-        setStatus(`Foto caricata: ${file.name} (${img.naturalWidth}×${img.naturalHeight} px).`);
+        finalizeLoaded(img, `Foto caricata: ${file.name} (${img.naturalWidth}×${img.naturalHeight} px).`);
       };
       img.src = reader.result;
     };
