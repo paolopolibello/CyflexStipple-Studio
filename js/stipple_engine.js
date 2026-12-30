@@ -328,7 +328,7 @@ window.StippleEngine = (function () {
     const maxSafeBlind = Math.max(2.0, Math.min(tool.usefulLen, dz - minBack));
     if (cfg.holeDepthMode === "through") {
       const rawExtra = Number(cfg.throughExtraZMm);
-      const extra = Number.isFinite(rawExtra) ? clamp(rawExtra, 0, 15.0) : 5.0;
+      const extra = Number.isFinite(rawExtra) ? clamp(rawExtra, 0, 20.0) : 10.0;
       return Math.min(tool.usefulLen, Number((dz + extra).toFixed(2)));
     }
     const baseDepth = clamp(Number(cfg.blindDepthMm) || 10, 2.0, maxSafeBlind);

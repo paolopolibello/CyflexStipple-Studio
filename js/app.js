@@ -829,6 +829,22 @@ ${warns}`;
       scheduleRegen(true);
     });
 
+    if ($("btnForceThrough")) {
+      $("btnForceThrough").addEventListener("click", () => {
+        state.cfg.holeDepthMode = "through";
+        state.cfg.throughExtraZMm = 10.0;
+        const mat = M.MATERIALS[state.cfg.materialId];
+        if (mat) {
+          state.cfg.minBridgeMm = mat.minBridgeThrough;
+          state.cfg.grainFactor = mat.grainFactorThrough;
+        }
+        syncInputsFromCfg();
+        updateThroughWarning();
+        scheduleRegen(true);
+        setStatus("Passante garantito attivo (+10 mm oltre DZ, limitato automaticamente a UL punte def.tlg).");
+      });
+    }
+
     $("holeDepthMode").addEventListener("change", () => {
       state.cfg.holeDepthMode = $("holeDepthMode").value;
       const mat = M.MATERIALS[state.cfg.materialId];
