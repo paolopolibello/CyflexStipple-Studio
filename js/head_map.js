@@ -265,7 +265,7 @@ window.CyflexHeadMap = (function () {
                 <option value="ok" ${n.status === "ok" ? "selected" : ""}>OK (corrisponde)</option>
                 <option value="missing" ${n.status === "missing" ? "selected" : ""}>Diversa / Mancante</option>
               </select>
-              <input id="hmNoteText" type="text" value="${(n.text || "").replace(/"/g, "&quot;")}" placeholder="Es. Vuoto / Montata Ø5 P" style="flex:1;min-width:160px;"/>
+              <input id="hmNoteText" type="text" value="${(n.text || "").replace(/"/g, "&quot;")}" placeholder="Es. Vuoto / Montata Ø5 P" style="flex:1 1 140px;min-width:0;"/>
             </div>
           </div>
         </div>
