@@ -1081,6 +1081,7 @@ ${warns}`;
 
     // Canvas direct interaction (drag photo, zoom wheel, add/erase holes!)
     bindCanvasInteractions();
+    if (window.CyflexSettingsVault) window.CyflexSettingsVault.bind();
   }
 
   function eventToMachine(e) {

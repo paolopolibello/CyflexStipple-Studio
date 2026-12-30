@@ -683,6 +683,24 @@ input[type="range"] {
   overflow-wrap: anywhere;
 }
 
+.hidden-gear-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  opacity: 0.32;
+  cursor: pointer;
+  padding: 0 3px;
+  font-size: 13px;
+  line-height: 1;
+  transition: opacity 0.15s, color 0.15s;
+}
+
+.hidden-gear-btn:hover,
+.hidden-gear-btn:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+}
+
 /* Modal */
 .modal {
   position: fixed;

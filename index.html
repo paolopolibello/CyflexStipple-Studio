@@ -427,7 +427,10 @@
 
       <div class="toast-bar">
         <span id="statusMsg">Pronto. Carica una foto oppure regola i cursori in tempo reale.</span>
-        <span id="toolSummary">F=1 def.tlg: Ø4.5(P) Ø6(P) Ø8(P) Ø10(L) Ø14(P)</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;">
+          <span id="toolSummary">F=1 def.tlg: Ø4.5(P) Ø6(P) Ø8(P) Ø10(L) Ø14(P)</span>
+          <button id="btnHiddenSettings" class="hidden-gear-btn" type="button" title="Impostazioni" aria-label="Impostazioni">⚙</button>
+        </span>
       </div>
     </section>
   </main>
@@ -458,9 +461,21 @@
     </div>
   </div>
 
+  <!-- MODAL IMPOSTAZIONI / CONTESTO ANTIGRAVITY (SEMINASCOSTO) -->
+  <div id="settingsModal" class="modal">
+    <div class="modal-box modal-box-wide">
+      <div class="modal-head">
+        <h2>Contesto Antigravity — SCM Cyflex F900</h2>
+        <button id="settingsModalClose" class="btn sm" type="button">Chiudi</button>
+      </div>
+      <div id="settingsModalBody" class="modal-body" style="font-family:inherit;white-space:normal;"></div>
+    </div>
+  </div>
+
   <script src="js/machine_config.js"></script>
   <script src="js/head_map.js"></script>
   <script src="js/zip_export.js"></script>
+  <script src="js/settings_vault.js"></script>
   <script src="js/demo_images.js"></script>
   <script src="js/stipple_engine.js"></script>
   <script src="js/renderer.js"></script>
