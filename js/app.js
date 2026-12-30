@@ -1065,6 +1065,20 @@ ${warns}`;
       if (e.target === $("modal")) closeModal();
     };
 
+    // Interactive Boring Head Map modal (T=1..12, F2..F5, T=82 + real photo)
+    const openHeadMap = () => {
+      window.CyflexHeadMap.open({
+        machine: state.machine,
+        holeCountsByTool: state.analysis?.byTool || {},
+      });
+    };
+    $("btnHeadMap").onclick = openHeadMap;
+    $("btnHeadMap2").onclick = openHeadMap;
+    $("headMapClose").onclick = () => $("headMapModal").classList.remove("open");
+    $("headMapModal").onclick = (e) => {
+      if (e.target === $("headMapModal")) $("headMapModal").classList.remove("open");
+    };
+
     // Canvas direct interaction (drag photo, zoom wheel, add/erase holes!)
     bindCanvasInteractions();
   }

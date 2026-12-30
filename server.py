@@ -143,6 +143,7 @@ def load_real_machine_config() -> dict[str, Any]:
                     "face": int(_attr_float(line, "FaceToWork", 0)),
                     "offsetX": round(_attr_float(line, "OffsetX"), 2),
                     "offsetY": round(_attr_float(line, "OffsetY"), 2),
+                    "offsetZ": round(_attr_float(line, "OffsetZ"), 2),
                 }
 
         # 3. Assegnazioni reali da def.tlg (prima tabella ToolsFix)
@@ -150,6 +151,7 @@ def load_real_machine_config() -> dict[str, Any]:
         first_table = root.find("Table")
         vert_map: dict[tuple[float, str], dict[str, Any]] = {}
         horiz_map: dict[tuple[float, str, tuple[int, ...]], dict[str, Any]] = {}
+        spindles_detail: list[dict[str, Any]] = []
         saw = cfg["sawBlade"]
 
         if first_table is not None:
@@ -163,6 +165,21 @@ def load_real_machine_config() -> dict[str, Any]:
                 if not tinfo:
                     continue
                 if sp["type"] == 1 and tinfo["table"] == "P":
+                    spindles_detail.append(
+                        {
+                            "index": idx,
+                            "type": 1,
+                            "face": sp["face"],
+                            "offsetX": sp["offsetX"],
+                            "offsetY": sp["offsetY"],
+                            "offsetZ": sp["offsetZ"],
+                            "name": tname,
+                            "d": tinfo["d"],
+                            "tip": tinfo["tip"],
+                            "len": tinfo["len"],
+                            "usefulLen": tinfo["usefulLen"],
+                        }
+                    )
                     if sp["face"] == 1:
                         key = (tinfo["d"], tinfo["tip"])
                         if key not in vert_map:
@@ -197,6 +214,21 @@ def load_real_machine_config() -> dict[str, Any]:
                         "maxDepth": tinfo["maxDepth"],
                         "name": tname,
                     }
+                    spindles_detail.append(
+                        {
+                            "index": idx,
+                            "type": 3,
+                            "face": sp["face"],
+                            "offsetX": sp["offsetX"],
+                            "offsetY": sp["offsetY"],
+                            "offsetZ": sp["offsetZ"],
+                            "name": tname,
+                            "d": round(tinfo["radius"] * 2.0, 2),
+                            "tip": "LAMA",
+                            "len": tinfo["maxDepth"],
+                            "usefulLen": tinfo["maxDepth"],
+                        }
+                    )
 
         # 4. Limiti reali PLC (se disponibili)
         if TESTE_CFG_PATH.exists():
@@ -227,6 +259,7 @@ def load_real_machine_config() -> dict[str, Any]:
                 "verticalTools": vert_list or cfg["verticalTools"],
                 "horizontalTools": horiz_list or cfg["horizontalTools"],
                 "sawBlade": saw,
+                "spindles": sorted(spindles_detail, key=lambda x: x["index"]),
                 "defTlgPath": str(DEF_TLG_PATH),
                 "winxisoPath": str(WINXISO_PATH),
             }

@@ -24,6 +24,7 @@
       </div>
       <button id="btnSavePreset" class="btn sm" type="button">Salva JSON</button>
       <button id="btnLoadPreset" class="btn sm" type="button">Carica JSON</button>
+      <button id="btnHeadMap" class="btn sm" type="button" title="Apri mappa interattiva realistica testa foratrice + foto reale Cyflex F900">Testa Reale (T1–T82)</button>
       <a class="btn sm" href="downloads/KIT_CYFLEX_F900_COMPLETO.zip" download style="text-decoration:none;" title="Scarica menu .bat XP, test scala punte 14->4.5 e contesto Gemini">Kit Cyflex (.ZIP)</a>
       <button id="btnPreviewXxl" class="btn" type="button">Anteprima .XXL</button>
       <button id="btnExportSvg" class="btn" type="button">SVG 1:1</button>
@@ -170,6 +171,7 @@
         <summary>3. Punte reali def.tlg (F=1)</summary>
         <div class="section-body">
           <div id="toolChips" class="tool-chips"></div>
+          <button id="btnHeadMap2" class="btn sm" type="button" style="width:100%;">Apri Mappa Mandrini Reale (T1–T82 + Foto)</button>
           <div class="field-row-2">
             <div class="field">
               <label>Strategia punte</label>
@@ -444,7 +446,19 @@
     </div>
   </div>
 
+  <!-- MODAL MAPPA TESTA FORATRICE REALE -->
+  <div id="headMapModal" class="modal">
+    <div class="modal-box" style="width:min(1080px,97vw);max-height:92vh;">
+      <div class="modal-head">
+        <h2>Testa Foratrice Reale — SCM Cyflex F900 (T=1..12, F2..F5, Lama T=82)</h2>
+        <button id="headMapClose" class="btn sm" type="button">Chiudi</button>
+      </div>
+      <div id="headMapBody" class="modal-body" style="font-family:inherit;white-space:normal;"></div>
+    </div>
+  </div>
+
   <script src="js/machine_config.js"></script>
+  <script src="js/head_map.js"></script>
   <script src="js/zip_export.js"></script>
   <script src="js/demo_images.js"></script>
   <script src="js/stipple_engine.js"></script>
