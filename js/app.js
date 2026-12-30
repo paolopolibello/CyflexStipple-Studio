@@ -139,7 +139,11 @@
       el.innerHTML = `<strong>Ø${M.fmtNum(t.d, 1)}</strong><small>${t.tip === "L" ? "Lancia" : "Piatta"}</small>`;
       el.title = `${t.name} | mandrini: ${t.spindles.join(", ")} | UL=${t.usefulLen} mm`;
       el.onclick = () => {
-        if (state.enabledDias.has(t.d) && state.enabledDias.size > 1) {
+        if (state.cfg.toolMapping === "single") {
+          state.cfg.singleDia = t.d;
+          $("singleDia").value = String(t.d);
+          state.enabledDias = new Set([t.d]);
+        } else if (state.enabledDias.has(t.d) && state.enabledDias.size > 1) {
           state.enabledDias.delete(t.d);
         } else {
           state.enabledDias.add(t.d);
@@ -889,6 +893,11 @@ ${warns}`;
     ["grainDir", "imgFit", "toolMapping", "singleDia", "artMode", "drillOrder", "splitMode"].forEach((id) => {
       $(id).addEventListener("change", () => {
         state.cfg[id] = id === "singleDia" ? Number($(id).value) : $(id).value;
+        if ((id === "toolMapping" || id === "singleDia") && state.cfg.toolMapping === "single") {
+          state.enabledDias = new Set([Number(state.cfg.singleDia) || 6]);
+          renderToolChips();
+          updateThroughWarning();
+        }
         updateLabels();
         if (id === "drillOrder") {
           state.holes = E.optimizeDrillOrder(state.holes, state.cfg.drillOrder);
