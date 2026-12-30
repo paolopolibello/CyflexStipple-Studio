@@ -195,6 +195,8 @@
     $("edgeBoost").value = c.edgeBoost;
     $("imgRotateDeg").value = c.imgRotateDeg;
     $("imgInvert").checked = c.imgInvert;
+    if ($("btnDrillShadows")) $("btnDrillShadows").classList.toggle("primary", !c.imgInvert);
+    if ($("btnDrillLights")) $("btnDrillLights").classList.toggle("primary", Boolean(c.imgInvert));
     $("imgMirrorX").checked = c.imgMirrorX;
     $("toolMapping").value = c.toolMapping;
     $("singleDia").value = String(c.singleDia);
@@ -845,6 +847,23 @@ ${warns}`;
       });
     }
 
+    if ($("btnDrillShadows")) {
+      $("btnDrillShadows").addEventListener("click", () => {
+        state.cfg.imgInvert = false;
+        syncInputsFromCfg();
+        scheduleRegen(true);
+        setStatus("Modalità: Fora Ombre (zone scure dell'immagine).");
+      });
+    }
+    if ($("btnDrillLights")) {
+      $("btnDrillLights").addEventListener("click", () => {
+        state.cfg.imgInvert = true;
+        syncInputsFromCfg();
+        scheduleRegen(true);
+        setStatus("Modalità: Fora Luci (zone chiare/illuminate — ideale retro LED!).");
+      });
+    }
+
     $("holeDepthMode").addEventListener("change", () => {
       state.cfg.holeDepthMode = $("holeDepthMode").value;
       const mat = M.MATERIALS[state.cfg.materialId];
@@ -882,6 +901,10 @@ ${warns}`;
     ["imgInvert", "imgMirrorX", "autoDownsize", "autoProtect", "addPushOff"].forEach((id) => {
       $(id).addEventListener("change", () => {
         state.cfg[id] = $(id).checked;
+        if (id === "imgInvert") {
+          if ($("btnDrillShadows")) $("btnDrillShadows").classList.toggle("primary", !state.cfg.imgInvert);
+          if ($("btnDrillLights")) $("btnDrillLights").classList.toggle("primary", Boolean(state.cfg.imgInvert));
+        }
         scheduleRegen(true);
       });
     });
