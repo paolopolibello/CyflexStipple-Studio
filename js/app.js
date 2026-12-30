@@ -412,6 +412,90 @@
     regenTimer = setTimeout(() => runGeneration(fullRelax), fullRelax ? 40 : 12);
   }
 
+  function generateGeometricSpiralHoles(enabledTools) {
+    const c = state.cfg;
+    const dx = Number(c.dx) || 600;
+    const dy = Number(c.dy) || 720;
+    const dz = Number(c.dz) || 18;
+    const clampY = Number(c.clampKeepoutY) || 64;
+    const margin = Math.max(8, Number(c.marginMm) || 20);
+    const scale = Math.max(0.2, (Number(c.imgScalePct) || 100) / 100);
+    const cx = dx * 0.5 + (Number(c.imgOffsetX) || 0);
+    const cy = Math.max(clampY + margin, dy * 0.5) + (Number(c.imgOffsetY) || 0);
+
+    const arms = Math.max(1, Number($("spArms").value) || 2);
+    const turns = Math.max(0.2, Number($("spTurns").value) || 2.5);
+    const pow = Math.max(0.4, Number($("spPow").value) || 0.95);
+    const minRPct = (Number($("spMinR").value) || 5) / 100;
+    const maxRPct = (Number($("spMaxR").value) || 88) / 100;
+    const rotRad = ((Number($("spRot").value) || 0) * Math.PI) / 180;
+    const pitchMm = Math.max(6, Number($("spPitch") ? $("spPitch").value : 18) || 18);
+
+    const halfFit = Math.min(dx - margin * 2, dy - clampY - margin * 2) * 0.5 * scale;
+    const minR = minRPct * halfFit;
+    const maxR = Math.max(minR + 10, maxRPct * halfFit);
+
+    const pickSpiralTool = (t) => {
+      if (c.toolMapping === "single" || enabledTools.length === 1) {
+        const wanted = Number(c.singleDia) || enabledTools[0].d;
+        return enabledTools.find((tl) => Math.abs(tl.d - wanted) < 0.05) || enabledTools[0];
+      }
+      const idx = Math.min(enabledTools.length - 1, Math.floor(t * enabledTools.length));
+      return enabledTools[idx];
+    };
+
+    const computeZ = (tool, t) => {
+      if (c.holeDepthMode === "through") {
+        const extra = Number.isFinite(Number(c.throughExtraZMm)) ? Number(c.throughExtraZMm) : 10;
+        return Math.min(tool.usefulLen, Number((dz + extra).toFixed(2)));
+      }
+      const maxBlind = Math.max(2, Math.min(tool.usefulLen, dz - (Number(c.minBackWallMm) || 4)));
+      const zHi = Math.min(maxBlind, Number(c.blindDepthMm) || 12);
+      const zLo = Math.min(zHi, Number(c.blindMinDepthMm) || 4);
+      const mod = (Number(c.depthModPct) || 0) / 100;
+      return Number((zHi * (1 - mod) + (zLo + (zHi - zLo) * t) * mod).toFixed(2));
+    };
+
+    const yMinSafe = Math.max(clampY + 4, margin);
+    const yMaxSafe = dy - margin;
+    const xMinSafe = margin;
+    const xMaxSafe = dx - margin;
+
+    const holes = [];
+    const steps = 1800;
+
+    for (let a = 0; a < arms; a++) {
+      const base = rotRad + (a * Math.PI * 2) / arms;
+      let prevX = null, prevY = null, arc = 0, nextTarget = 0;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const ang = base + t * turns * Math.PI * 2;
+        const r = minR + (maxR - minR) * Math.pow(t, pow);
+        const x = cx + Math.cos(ang) * r;
+        const y = cy + Math.sin(ang) * r;
+        if (prevX !== null) arc += Math.hypot(x - prevX, y - prevY);
+        prevX = x; prevY = y;
+
+        if (arc + 1e-6 >= nextTarget) {
+          const tool = pickSpiralTool(t);
+          const rad = tool.d * 0.5;
+          if (x - rad >= xMinSafe && x + rad <= xMaxSafe && y - rad >= yMinSafe && y + rad <= yMaxSafe) {
+            holes.push({
+              x: Number(x.toFixed(2)),
+              y: Number(y.toFixed(2)),
+              z: computeZ(tool, t),
+              d: tool.d,
+              tip: tool.tip,
+              tIdx: tool.t,
+            });
+          }
+          nextTarget += pitchMm;
+        }
+      }
+    }
+    return holes;
+  }
+
   function runGeneration(fullRelax) {
     if (!state.sourceImg) return;
     const enabledTools = getEnabledTools();
@@ -423,6 +507,13 @@
 
     // 1. Rebuild physical tone & structure tensor field
     state.toneField = E.buildToneField(state.sourceImg, state.cfg);
+
+    // 1b. Modalita' spirale geometrica esatta: fori matematicamente equidistanti (ZERO salti!)
+    if (state.activeDemo === "spiral" && $("spGeometric") && $("spGeometric").checked) {
+      const geoHoles = generateGeometricSpiralHoles(enabledTools);
+      finishGeneration(geoHoles, enabledTools, 0, 0);
+      return;
+    }
 
     // 2. Instant organic seed (shown immediately!)
     let holes = E.seedArtisticHoles(state.toneField, enabledTools, state.cfg);
@@ -1017,6 +1108,7 @@ ${warns}`;
       if ($("lblSpMinR")) $("lblSpMinR").textContent = `${$("spMinR").value}%`;
       if ($("lblSpMaxR")) $("lblSpMaxR").textContent = `${$("spMaxR").value}%`;
       if ($("lblSpRot")) $("lblSpRot").textContent = `${$("spRot").value}°`;
+      if ($("lblSpPitch") && $("spPitch")) $("lblSpPitch").textContent = `${$("spPitch").value} mm`;
 
       const cx = size * 0.5;
       const cy = size * 0.5;
@@ -1064,9 +1156,12 @@ ${warns}`;
     if ($("btnSpiralPreset")) {
       $("btnSpiralPreset").onclick = () => applySpiral(true);
     }
-    ["spArms", "spTurns", "spThick", "spPow", "spMinR", "spMaxR", "spRot"].forEach((id) => {
+    ["spArms", "spTurns", "spThick", "spPow", "spMinR", "spMaxR", "spRot", "spPitch"].forEach((id) => {
       if ($(id)) $(id).addEventListener("input", () => applySpiral(false));
     });
+    if ($("spGeometric")) {
+      $("spGeometric").addEventListener("change", () => applySpiral(false));
+    }
     if ($("btnDownloadSpiralPng")) {
       $("btnDownloadSpiralPng").onclick = () => {
         const cv = renderSpiralCanvas();
