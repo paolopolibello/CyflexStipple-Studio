@@ -45,10 +45,11 @@
 
   function loadSavedMirrorMode() {
     try {
-      const v = localStorage.getItem("cyflex_stipple_mirror");
+      const v = localStorage.getItem("cyflex_stipple_mirror_v2");
       if (v === "norm" || v === "mirror_x" || v === "mirror_y" || v === "mirror_xy") return v;
     } catch {}
-    return "norm";
+    // Verificato fisicamente su SCM Cyflex F900 (-B) il 30/12/2026: Specchia X e' dritto!
+    return "mirror_x";
   }
 
   function readCfgDefaults() {
@@ -877,7 +878,7 @@ ${warns}`;
 
     $("exportMirrorMode").addEventListener("change", () => {
       state.cfg.exportMirrorMode = $("exportMirrorMode").value;
-      try { localStorage.setItem("cyflex_stipple_mirror", state.cfg.exportMirrorMode); } catch {}
+      try { localStorage.setItem("cyflex_stipple_mirror_v2", state.cfg.exportMirrorMode); } catch {}
       updateLabels();
       redrawOnly();
       setStatus(`Orientamento export impostato: ${M.mirrorModeFlags(state.cfg.exportMirrorMode).label}`);
